@@ -1,0 +1,7 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+*.log
+/DARKNET 2.0.exe
+/click.dat

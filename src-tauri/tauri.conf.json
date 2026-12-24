@@ -1,0 +1,30 @@
+{
+  "productName": "Darknet",
+  "version": "2.0.0",
+  "identifier": "local.darknet.arcade",
+  "build": {
+    "frontendDist": "../dist",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "DARKNET 2.0",
+        "dragDropEnabled": false,
+        "width": 1240,
+        "height": 820,
+        "minWidth": 900,
+        "minHeight": 680
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'"
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": [
+      "icons/icon.ico"
+    ]
+  }
+}

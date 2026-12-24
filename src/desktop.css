@@ -1,0 +1,413 @@
+.shell {
+  display: grid;
+  grid-template-columns: 100%;
+  grid-template-rows: minmax(0, 1fr) 56px;
+  position: relative;
+}
+.desk {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: #110d30;
+}
+.scenery,
+.rain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.scenery {
+  background-position: 66% 45%;
+  background-size: cover;
+  image-rendering: pixelated;
+}
+.scenery:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      #09081f9c,
+      transparent 45%,
+      transparent 73%,
+      #080d254a
+    ),
+    linear-gradient(0deg, #07091b85, transparent 50%);
+}
+.rain {
+  inset: -70px;
+  background:
+    radial-gradient(ellipse 1px 9px at 14px 14px, #dbf8ff66, transparent),
+    radial-gradient(ellipse 1px 6px at 42px 45px, #e6afff66, transparent);
+  background-size:
+    110px 180px,
+    170px 220px;
+  transform: skewX(-10deg);
+  animation: rain 2.8s linear infinite;
+}
+@keyframes rain {
+  to {
+    background-position:
+      0 1800px,
+      0 1540px;
+  }
+}
+.meteor {
+  position: absolute;
+  left: 62%;
+  top: 5%;
+  width: 145px;
+  height: 2px;
+  background: linear-gradient(90deg, white, transparent);
+  transform: rotate(-25deg);
+  animation: sky 9s linear infinite;
+  opacity: 0;
+}
+@keyframes sky {
+  0%,
+  20%,
+  100% {
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+  20%,
+  100% {
+    transform: translate(-400px, 185px) rotate(-25deg);
+  }
+}
+.shortcut,
+.taskbar button,
+.launcher button,
+.titlebar button {
+  background: transparent;
+  border-color: transparent;
+}
+.shortcut {
+  width: 106px;
+  flex-direction: column;
+  position: absolute;
+  gap: 6px;
+  padding: 5px 0;
+  font-size: 13px;
+  text-shadow:
+    0 1px 4px #000,
+    0 2px 6px #000;
+  font-weight: bold;
+}
+.shortcut span {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  position: relative;
+  border-radius: 15px;
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--tint) 25%, #10162a),
+    #10142a 85%
+  );
+  border: 1px solid color-mix(in srgb, var(--tint) 48%, transparent);
+  box-shadow: 0 6px 12px #08071866;
+}
+.shortcut span svg {
+  color: var(--tint);
+  width: 29px;
+  height: 29px;
+  filter: drop-shadow(0 0 calc(10px * var(--shine)) var(--tint));
+}
+.shortcut:hover span {
+  transform: translateY(-2px);
+}
+.shortcut em,
+.taskbar em {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  padding: 1px 5px;
+  border-radius: 20px;
+  background: #ff608d;
+  color: white;
+  text-shadow: none;
+}
+.widgets {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  display: grid;
+  gap: 14px;
+  width: 222px;
+  max-height: calc(100% - 32px);
+  overflow: auto;
+  scrollbar-width: none;
+}
+.widgets button,
+.launcher,
+.taskbar {
+  background: #090f21df;
+  backdrop-filter: blur(16px);
+  border: 1px solid #ffffff25;
+}
+.widgets button {
+  display: grid;
+  text-align: left;
+  justify-content: stretch;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 15px;
+  font-size: 13px;
+}
+.widgets strong {
+  font: 900 46px Orbitron;
+  letter-spacing: 1px;
+}
+.widgets small {
+  display: flex;
+  align-items: center;
+  color: var(--accent);
+  gap: 10px;
+  font-size: 11px;
+}
+.widgets b {
+  float: right;
+}
+.widgets progress {
+  margin: 0;
+  height: 10px;
+}
+.taskbar,
+.tabs,
+.taskbar .coin,
+.titlebar,
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.taskbar {
+  padding: 0 15px;
+  position: relative;
+  gap: 5px;
+  font-size: 13px;
+  border-width: 1px 0 0;
+}
+.taskbar button,
+.launcher button {
+  padding: 9px;
+  position: relative;
+}
+.taskbar .brand {
+  font: 900 14px Orbitron;
+  color: var(--accent);
+  letter-spacing: 1px;
+}
+.tabs {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  gap: 5px;
+  scrollbar-width: thin;
+}
+.tabs button {
+  background: #ffffff0b;
+  min-width: 42px;
+}
+.tabs button span {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 115px;
+}
+.tabs svg {
+  flex-shrink: 0;
+}
+.launcher {
+  position: absolute;
+  bottom: 62px;
+  left: 9px;
+  width: 425px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-radius: 14px;
+  padding: 18px;
+  max-height: 85%;
+  overflow: auto;
+  box-shadow: 0 10px 40px #0008;
+}
+.launcher b {
+  grid-column: span 2;
+  padding: 10px 10px 18px;
+}
+.launcher button {
+  justify-content: flex-start;
+}
+.frame {
+  position: absolute;
+  display: grid;
+  grid-template-rows: 40px minmax(0, 1fr);
+  background: #0b111deb;
+  border-radius: 12px;
+  border: 1px solid #344057;
+  overflow: hidden;
+  box-shadow: 0 14px 45px #04061088;
+  container-type: size;
+}
+.frame[hidden] {
+  display: none;
+}
+.front {
+  border-color: color-mix(in srgb, var(--accent) 45%, #344057);
+  background: #0b111d;
+}
+.frame main {
+  padding: 16px;
+  min-width: 0;
+  overscroll-behavior: contain;
+}
+.titlebar {
+  background: #172035;
+  font-size: 13px;
+  gap: 5px;
+  padding: 0 5px 0 14px;
+  cursor: move;
+  touch-action: none;
+}
+.titlebar > svg {
+  width: 17px;
+  margin-right: 6px;
+  color: var(--accent);
+}
+.titlebar span {
+  flex: 1;
+}
+.titlebar button {
+  padding: 7px 10px;
+}
+.titlebar button:last-child:hover {
+  background: #b03054;
+  color: white;
+}
+.titlebar button svg {
+  width: 15px;
+  height: 15px;
+}
+.grip {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  cursor: nwse-resize;
+  color: #8da5bc;
+  touch-action: none;
+}
+.console {
+  font-size: 14px;
+  line-height: 1.75;
+  color: #85ffd8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  min-height: 100%;
+}
+.console input {
+  width: 90%;
+  padding: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  cursor: text;
+}
+.item,
+details {
+  width: 100%;
+  background: #151f30;
+  border-radius: 9px;
+  justify-content: flex-start;
+  padding: 12px;
+  margin: 12px 0;
+  gap: 12px;
+}
+.item button {
+  margin-left: auto;
+}
+summary {
+  cursor: pointer;
+}
+.frame .heading {
+  margin: 0 0 10px;
+}
+.frame .grid {
+  width: min(100%, max(300px, 100cqh - 158px));
+}
+.frame .g9 {
+  max-width: max(175px, 55cqh - 85px);
+}
+.frame .game {
+  grid-template-columns: minmax(0, 1fr) 255px;
+  gap: 14px;
+}
+.frame .tools {
+  padding: 14px;
+}
+.frame .arena {
+  padding: 10px;
+  min-height: 280px;
+}
+.frame .cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@container (max-width:890px) {
+  .frame .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .frame .game {
+    grid-template-columns: minmax(0, 1fr) 224px;
+  }
+  .frame .tools {
+    font-size: 13px;
+  }
+  .frame .tools button {
+    padding: 9px;
+  }
+}
+@container (max-width:665px) {
+  .frame .game,
+  .frame .cards {
+    grid-template-columns: 100%;
+  }
+  .frame .heading h2 {
+    font-size: 16px;
+  }
+  .frame .tools {
+    margin: 0;
+  }
+  .frame .hero {
+    padding: 14px;
+  }
+  .frame .hero h1 {
+    font-size: 26px;
+  }
+  .frame table {
+    font-size: 11px;
+  }
+  .frame td progress {
+    width: 35px;
+  }
+}
+@media (max-height: 700px) {
+  .widgets button {
+    padding: 13px;
+    gap: 6px;
+  }
+  .widgets strong {
+    font-size: 35px;
+  }
+  .shortcut span {
+    width: 44px;
+    height: 44px;
+  }
+}
+.error {
+  z-index: 6;
+}
