@@ -1,0 +1,370 @@
+.shell .frame[data-max="true"] {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.shell .frame .titlebar {
+  font: 500 13px "Segoe UI";
+  gap: 0;
+  padding-right: 0;
+}
+.shell .frame .titlebar button {
+  height: 100%;
+  width: 40px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  justify-content: center;
+  box-shadow: none;
+}
+.shell .frame .titlebar button:hover,
+.shell .frame .titlebar button.active {
+  background: #8294af26;
+}
+.shell .frame .titlebar button:last-child:hover {
+  background: #b82944;
+  color: white;
+}
+.shell .frame .titlebar button:nth-last-child(4) {
+  margin-right: 12px;
+}
+.shell .tabs button[data-tab] {
+  border-radius: 4px;
+  border: 0;
+  border-bottom: 2px solid #728295;
+}
+.shell .tabs button[data-tab].active {
+  border-bottom-color: var(--accent);
+  background: #ffffff14;
+}
+.shell .frame main:has(> .looks) {
+  padding: 0;
+  overflow: hidden;
+}
+.looks {
+  display: grid;
+  grid-template-columns: 202px minmax(0, 1fr);
+  height: 100%;
+  font:
+    14px/1.45 "Segoe UI",
+    sans-serif;
+  background: color-mix(in srgb, var(--surface) 96%, #8193ae);
+  color: #eaf1fb;
+  position: relative;
+}
+.looks nav {
+  padding: 20px 10px;
+  overflow: auto;
+  background: #03081340;
+  border-right: 1px solid #ffffff13;
+}
+.looks nav strong {
+  display: block;
+  padding: 4px 12px 20px;
+  font-size: 16px;
+  color: #eaf1fb;
+}
+.looks nav hr {
+  border: 0;
+  border-top: 1px solid #ffffff1a;
+  margin: 15px 10px;
+}
+.shell .looks nav button {
+  display: flex;
+  width: 100%;
+  border: 0;
+  border-radius: 4px;
+  padding: 10px 12px;
+  background: none;
+  color: #c3d1e4;
+  font: 14px "Segoe UI";
+  justify-content: flex-start;
+}
+.shell .looks nav button:hover {
+  background: #ffffff0b;
+}
+.shell .looks nav button[aria-current] {
+  background: #ffffff10;
+  color: white;
+  box-shadow: inset 3px 0 var(--accent);
+}
+.look-body {
+  min-width: 0;
+  overflow: auto;
+  padding: 24px clamp(14px, 4cqw, 65px) 48px;
+}
+.look-body > * {
+  max-width: 950px;
+  margin-inline: auto;
+}
+.look-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.look-heading h2 {
+  margin: 0;
+  font: 600 24px "Segoe UI";
+}
+.look-heading b {
+  font: 600 15px "Segoe UI";
+  color: var(--accent);
+}
+.looks h3 {
+  font: 600 16px "Segoe UI";
+  margin: 26px auto 12px;
+  color: #eaf1fb;
+}
+.looks p {
+  font: 14px/1.5 "Segoe UI";
+  color: #adc0d6;
+  margin-block: 8px 18px;
+}
+.look-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.shell .looks button[data-look],
+.shell .looks .look-grid > button {
+  display: flex;
+  flex-flow: row wrap;
+  gap: 6px 10px;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 11px 12px;
+  color: #edf3ff;
+  background: #ffffff06;
+  border: 1px solid #ffffff1c;
+  border-radius: 6px;
+  font: 14px "Segoe UI";
+  text-align: left;
+}
+.shell .looks button[data-look]:hover {
+  border-color: #9bb2c9;
+  background: #ffffff0d;
+}
+.shell .looks button[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.looks button[data-look] small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: 13px "Segoe UI";
+  margin-left: auto;
+  color: #becbdf;
+}
+.looks button[aria-pressed="true"] small {
+  color: var(--accent);
+}
+.looks button > i {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+}
+.looks .look-grid img {
+  width: 100%;
+  height: clamp(72px, 13cqw, 150px);
+  object-fit: cover;
+  border-radius: 3px;
+}
+.looks .mx-art {
+  width: min(100%, 108px);
+  flex: none;
+}
+.look-window {
+  padding: 10px 14px;
+  width: 100%;
+  text-align: left;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #ffffff18;
+}
+.look-window i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  margin: 0 4px 4px 0;
+}
+.look-window div {
+  width: 64%;
+  height: 6px;
+  margin: 6px 0;
+  border-radius: 2px;
+  background: #ffffff24;
+}
+.look-window div:last-child {
+  width: 34%;
+  background: currentColor;
+}
+.looks label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 12px 0;
+  gap: 12px;
+  border-bottom: 1px solid #ffffff13;
+}
+.looks label input {
+  max-width: 55%;
+}
+.look-cover {
+  position: absolute;
+  inset: 0;
+  background: #030712a6;
+  display: grid;
+  place-items: center;
+  z-index: 3;
+}
+.look-cover > div {
+  background: var(--panel-bg);
+  padding: 24px;
+  border: 1px solid #ffffff27;
+  border-radius: 8px;
+  box-shadow: 0 16px 70px #0007;
+  width: min(380px, 95%);
+}
+.look-cover h3 {
+  margin-top: 0;
+  font-size: 20px;
+}
+.look-cover .row {
+  justify-content: flex-end;
+}
+@container (max-width:910px) {
+  .look-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .looks {
+    grid-template-columns: 170px minmax(0, 1fr);
+  }
+}
+@container (max-width:670px) {
+  .looks {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .looks nav {
+    display: flex;
+    padding: 5px;
+    gap: 3px;
+  }
+  .looks nav strong,
+  .looks nav hr {
+    display: none;
+  }
+  .shell .looks nav button {
+    white-space: nowrap;
+    width: auto;
+    padding: 7px;
+  }
+  .look-body {
+    padding: 12px;
+  }
+  .look-grid {
+    gap: 5px;
+  }
+}
+
+.shell .frame main > .system-settings {
+  font: 14px/1.5 "Segoe UI";
+  max-width: 820px;
+  margin: 0 auto;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 14px 20px;
+}
+.system-settings h2 {
+  font: 600 24px "Segoe UI";
+  margin: 0 0 16px;
+}
+.system-settings h3 {
+  font: 600 17px "Segoe UI";
+  border-top: 1px solid #ffffff1a;
+  padding-top: 16px;
+}
+.system-settings label {
+  margin: 0;
+  min-height: 44px;
+  max-width: none;
+  border-bottom: 1px solid #ffffff0c;
+}
+.system-settings input[type="range"] {
+  width: 46%;
+}
+.system-settings .row {
+  margin: 10px 0;
+}
+.system-settings .row:last-child button:last-child {
+  margin-left: auto;
+  color: #ff98a8;
+}
+.shell .launcher button:focus-visible,
+.shell .looks button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.shell .frame[data-max="true"] .titlebar {
+  cursor: default;
+}
+
+.shell .desk .shortcut {
+  gap: 4px;
+  padding-block: 3px;
+}
+.shell .desk .shortcut-name {
+  font: 500 13px/15px "Segoe UI";
+  letter-spacing: normal;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  text-shadow:
+    0 1px 3px #000,
+    0 1px 6px #000;
+}
+.shell .taskbar .tabs button,
+.shell .launcher button,
+.shell .launcher input {
+  font: 13px "Segoe UI";
+  letter-spacing: normal;
+}
+.launcher .empty-start {
+  display: none;
+}
+.launcher:not(:has(> button)) .empty-start {
+  display: block;
+  grid-column: span 2;
+  color: inherit;
+  padding: 12px;
+}
+.shell .launcher button {
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+}
+.shell .launcher button:hover {
+  background: #819aba28;
+}
+.shell .launcher .os-sections label {
+  font: 13px "Segoe UI";
+  border-radius: 4px;
+}
+.shell .launcher .os-sections label.chosen {
+  color: inherit;
+  background: #8596b322;
+  box-shadow: inset 0 -2px var(--accent);
+}
+@container (max-width:530px) {
+  .shell .frame .titlebar button {
+    width: 29px;
+    padding-inline: 5px;
+  }
+}

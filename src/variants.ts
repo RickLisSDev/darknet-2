@@ -1,4 +1,5 @@
-import { game, range } from "./engine";
+import { generateLogic } from "./logic-games";
+import { game, range, rnd } from "./engine";
 import levels from "./levels.json";
 export const sizes = [
   [4, 4],
@@ -49,8 +50,7 @@ function diagonal() {
   return a;
 }
 export function generateSudoku(g: any, mode: number, n: number, date: string) {
-  let seed =
-    mode === 3 ? Number(date.replaceAll("-", "")) : (Math.random() * 1e9) | 0;
+  let seed = mode === 3 ? Number(date.replaceAll("-", "")) : rnd(1e9);
   function shuffle(a: number[]) {
     for (let i = a.length - 1; i; i--) {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -108,8 +108,15 @@ export function generateSudoku(g: any, mode: number, n: number, date: string) {
     cages,
   });
 }
-export function newRound(id: number, l: number, c: any, date: string) {
-  let g = game(id, l);
+export function newRound(
+  id: number,
+  l: number,
+  c: any,
+  date: string,
+  proof?: number[],
+) {
+  let g = game(id, l, proof);
+  if (id >= 15) Object.assign(g, generateLogic(id));
   if (id === 0)
     generateSudoku(
       g,
@@ -138,7 +145,7 @@ export function newRound(id: number, l: number, c: any, date: string) {
       [w, h] = sizes[size],
       a = range(w * h);
     for (let i = a.length - 1; i; i--) {
-      let j = Math.floor(Math.random() * i);
+      let j = rnd(i);
       [a[i], a[j]] = [a[j], a[i]];
     }
     Object.assign(g, {
@@ -146,7 +153,7 @@ export function newRound(id: number, l: number, c: any, date: string) {
       n: w,
       rows: h,
       a,
-      turns: a.map(() => (c.rotate ? Math.floor(Math.random() * 4) : 0)),
+      turns: a.map(() => (c.rotate ? rnd(4) : 0)),
       rotate: !!c.rotate,
       scene: c.scene || 0,
     });

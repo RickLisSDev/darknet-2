@@ -1,3 +1,4 @@
+import { Snake, NodeTile, Lines, Lock } from "./Arcade";
 import React, { useEffect, useState } from "react";
 import { liquid } from "./liquid";
 import {
@@ -14,6 +15,11 @@ import {
 } from "./engine";
 import { art } from "./art";
 import {
+  Box,
+  Bot,
+  Flag,
+  Bomb,
+  CircleDot,
   Pause,
   Play as Start,
   Undo2,
@@ -37,15 +43,15 @@ const tips = [
   "Перетащите фрагмент на другой, чтобы поменять их местами. Верные фрагменты закрепятся.",
   "Откройте все безопасные клетки. Правая кнопка ставит флажок.",
   "Открывайте по две карточки и найдите все пары.",
-  "Вращайте узлы по часовой стрелке, чтобы подключить всю сеть к центральному узлу.",
+  "Нажимайте на плитки, чтобы поворачивать провода. От молнии идёт питание. Красный штекер означает разрыв. Зажгите все узлы.",
   "Передвигайте плитки в пустую ячейку и соберите числа по порядку.",
   "Стрелками сдвигайте поле. Объединяйте равные плитки, пока не получите 2048.",
-  "Соберите 15 маяков. Управляйте стрелками, избегайте стен и хвоста.",
+  "Соберите 15 маяков. Стрелки, WASD или свайп. Пробел — пауза. Не касайтесь стен и хвоста.",
   "Заполните 10 рядов. ↑ вращает фигуру, ↓ ускоряет падение.",
-  "Угадайте 4 разные цифры за 10 попыток. Зелёное число — точные совпадения, жёлтое — цифры на другом месте.",
-  "Луч идёт вправо из левого верхнего угла. Вращайте зеркала, направляя его в правый нижний угол.",
+  "Угадайте 4 разные цифры за 10 попыток. Зелёный счётчик показывает точные совпадения. Жёлтый — сколько цифр есть в коде, но стоят в другом месте. Например, 2 и 1 означают, что вы угадали три цифры, две из них на своих местах.",
+  "Луч входит слева в верхнюю левую клетку. Вращайте зеркала, направляя его в правый нижний угол.",
   "Стрелками толкайте ящики на отмеченные площадки.",
-  "Начните с цветной точки и ведите линию по соседним клеткам до пары. Займите всё поле. Нажатие на точку стирает её линию.",
+  "Соедините одинаковые номера без пересечений. Тяните линию или нажимайте по клеткам. Ведите назад, чтобы стереть. Заполните всё поле.",
   "Погасите все клетки. Нажатие переключает клетку и её соседей по вертикали и горизонтали.",
 ];
 export const time = (s: number) =>
@@ -64,7 +70,16 @@ export function Board({
     [preview, peek] = useState(false),
     [drag, setDrag] = useState(-1),
     [anim, animate] = useState<any>(null);
-  g.running = run;
+  const queue = React.useRef<number[]>([]),
+    [pace, setPace] = useState(1),
+    ms = (315 - g.l * 38) * pace;
+  g.running = run && !blocked;
+  useEffect(() => {
+    if (blocked) {
+      setRun(false);
+      queue.current = [];
+    }
+  }, [blocked]);
   const realtime = id === 8 || id === 9;
   function backup() {
     let { undo, ...state } = g;
@@ -82,7 +97,9 @@ export function Board({
   function direction(d: number) {
     if (g.status) return;
     if (id === 8) {
-      if ((d + 2) % 4 !== g.dir) g.next = d;
+      const dir = queue.current.at(-1) ?? g.dir;
+      if ((d + 2) % 4 === dir) return;
+      if (dir !== d && queue.current.length < 2) queue.current.push(d);
       setRun(true);
     } else {
       if (id === 12) backup();
@@ -96,16 +113,17 @@ export function Board({
     let timer = setInterval(
       () => {
         if (!g.status) {
-          move(g, id === 9 ? 2 : (g.next ?? g.dir));
+          move(g, id === 9 ? 2 : (queue.current.shift() ?? g.dir));
           refresh();
         }
       },
-      id === 9 ? 520 - g.l * 65 : 210 - g.l * 26,
+      id === 9 ? 520 - g.l * 65 : ms,
     );
     return () => clearInterval(timer);
-  }, [run, status, g, blocked]);
+  }, [run, status, g, blocked, ms]);
   useEffect(() => {
     function lose() {
+      queue.current = [];
       setRun(false);
     }
     window.addEventListener("blur", lose);
@@ -130,7 +148,7 @@ export function Board({
     refresh();
   }
   function guess() {
-    if (g.input.length !== 4) return;
+    if (g.status || g.input.length !== 4) return;
     let v = [...g.input],
       exact = v.filter((c, i) => c === g.ans[i]).length;
     a.push([g.input, exact, v.filter((c) => g.ans.includes(c)).length - exact]);
@@ -153,6 +171,8 @@ export function Board({
       )
         return;
       let d = keys.indexOf(e.code);
+      if (id === 8 && d < 0)
+        d = ["KeyW", "KeyD", "KeyS", "KeyA"].indexOf(e.code);
       if (d >= 0 && [7, 8, 9, 12].includes(id)) {
         e.preventDefault();
         direction(d);
@@ -164,6 +184,7 @@ export function Board({
         guess();
       }
       if (e.code === "Space" && realtime) {
+        if (run) queue.current = [];
         e.preventDefault();
         setRun(!run);
       }
@@ -268,13 +289,17 @@ export function Board({
       } else {
         g.wait = [i, sel];
         g.sel = -1;
-        setTimeout(() => {
-          g.wait = null;
-          refresh();
-        }, 700);
+        setTimeout(
+          () => {
+            g.wait = null;
+            refresh();
+          },
+          1250 - g.l * 180,
+        );
       }
     }
     if (id === 5) {
+      backup();
       a[i] = rot(a[i]);
       g.live = connected(a, n);
       if (g.live.length === a.length) g.status = 1;
@@ -282,31 +307,6 @@ export function Board({
     if (id === 11 && a[i]) {
       a[i] = 3 - a[i];
       if (beam(g).includes(a.length - 1)) g.status = 1;
-    }
-    if (id === 13) {
-      let line = g.lines[sel];
-      if (
-        line &&
-        line.length &&
-        near(line.at(-1), n).includes(i) &&
-        (!a[i] || a[i] === sel) &&
-        !Object.values<number[]>(g.lines).some((l) => l.includes(i))
-      ) {
-        backup();
-        line.push(i);
-        if (a[i]) g.sel = -1;
-        if (
-          Object.values<number[]>(g.lines).flat().length === a.length &&
-          Object.values<number[]>(g.lines).every(
-            (l) => l.length > 1 && a[l.at(-1)!],
-          )
-        )
-          g.status = 1;
-      } else if (a[i]) {
-        backup();
-        g.sel = a[i];
-        g.lines[a[i]] = [i];
-      } else return;
     }
     if (id === 14) {
       backup();
@@ -353,10 +353,10 @@ export function Board({
     if (id === 3) {
       if (a[i] === 1 || (status && g.field?.[i] === -1)) {
         let f = g.field[i];
-        label = f < 0 ? "✹" : f || "";
+        label = f < 0 ? <Bomb /> : f || "";
         style.background = "#090d17";
         style.color = colors[f] || "#ff5269";
-      } else if (v === 2) label = "⚑";
+      } else if (v === 2) label = <Flag />;
     }
     if (id === 4) {
       let show = g.open.includes(i) || sel === i || g.wait?.includes(i);
@@ -364,29 +364,7 @@ export function Board({
       style.color = show ? colors[(v % 8) + 1] : "#596981";
     }
     if (id === 5) {
-      let on = g.live.includes(i);
-      style.color = on ? "var(--accent)" : "#606b85";
-      label = (
-        <svg viewBox="0 0 50 50" width="100%">
-          {range(4).map((d) =>
-            v & (1 << d) ? (
-              <path
-                key={d}
-                d="M25 25V0"
-                transform={"rotate(" + 90 * d + " 25 25)"}
-                stroke="currentColor"
-                strokeWidth="4"
-              />
-            ) : null,
-          )}
-          <circle
-            cx="25"
-            cy="25"
-            r={i === Math.floor(a.length / 2) ? 10 : 5}
-            fill="currentColor"
-          />
-        </svg>
-      );
+      label = <NodeTile g={g} i={i} v={v} />;
     }
     if (id === 6) label = v === a.length - 1 ? "" : v + 1;
     if (id === 7 && v) {
@@ -394,15 +372,6 @@ export function Board({
       style.background = colors[((Math.log2(v) - 1) % 8) + 1];
       style.color = "#091525";
     }
-    if (id === 8)
-      style.background =
-        i === g.food
-          ? colors[2]
-          : a[0] === i
-            ? "white"
-            : a.includes(i)
-              ? "var(--accent)"
-              : "#0e1722";
     if (id === 9)
       style.background =
         colors[
@@ -414,7 +383,11 @@ export function Board({
     if (id === 11) {
       if (ray.includes(i)) cl += " lit";
       label = !i
-        ? "→"
+        ? v === 1
+          ? "╱"
+          : v === 2
+            ? "╲"
+            : "→"
         : i === a.length - 1
           ? "◎"
           : v === 1
@@ -425,21 +398,54 @@ export function Board({
     }
     if (id === 12) {
       label =
-        i === g.pos ? "♟" : v === "$" ? "▣" : g.goals.includes(i) ? "◎" : "";
+        i === g.pos ? (
+          <Bot />
+        ) : v === "$" ? (
+          <Box />
+        ) : g.goals.includes(i) ? (
+          <CircleDot />
+        ) : (
+          ""
+        );
+      cl += v === "#" ? " brick" : v === "$" ? " crate" : "";
       style.background = v === "#" ? "#394256" : "#101622";
       style.color = g.goals.includes(i) ? colors[1] : colors[4];
     }
-    if (id === 13) {
-      let k = Object.keys(g.lines).find((j) => g.lines[j].includes(i));
-      style.color = colors[v || Number(k)];
-      label = v ? "●" : k ? "▪" : "";
-      cl = v === sel ? "selected" : "";
-      if (k) style.background = colors[+k] + "33";
+    if (id === 11 && ray.includes(i)) {
+      const ix = ray.indexOf(i);
+      label = (
+        <>
+          <svg viewBox="0 0 50 50" className="laser-path">
+            {[ray[ix - 1], ray[ix + 1]].map((j, b) =>
+              j === undefined ? null : (
+                <path
+                  key={b}
+                  d="M25 25V-2"
+                  stroke="#ff5068"
+                  strokeWidth="3"
+                  transform={"rotate(" + 90 * near(i, n).indexOf(j) + " 25 25)"}
+                />
+              ),
+            )}
+          </svg>
+          <span>{label}</span>
+        </>
+      );
+      cl += " beam-on";
     }
-    if (id === 14 && v) cl += " lit";
+    if (id === 14) {
+      label = <span />;
+      if (v) cl += " lit";
+    }
+    if ((id === 7 && v) || (id === 9 && style.background !== "transparent"))
+      cl += " block";
+    if (id === 4 && label === "?") cl += " reverse";
+    if (id === 3 && a[i] !== 1) cl += " closed";
+    if (id === 5 && g.live.includes(i)) cl += " powered";
+
     return (
       <button
-        key={i}
+        key={[3, 4, 6, 7, 12, 14].includes(id) ? i + "-" + v + "-" + cl : i}
         style={style}
         className={cl}
         draggable={id === 2 && v !== i}
@@ -457,9 +463,6 @@ export function Board({
             a[i] = v ? 0 : 2;
             refresh();
           }
-        }}
-        onMouseEnter={(e) => {
-          if (id === 13 && e.buttons === 1 && g.sel > 0 && !v) click(i);
         }}
         onClick={() => click(i)}
       >
@@ -499,14 +502,11 @@ export function Board({
             ))}
           </div>
         ) : id === 10 ? (
-          <div className="cipher">
-            <h1>{g.input.padEnd(4, "_")}</h1>
-            {a.map(([s, x, y]: any, i: number) => (
-              <div key={i}>
-                {s}　<b>{x}</b>　<span style={{ color: colors[4] }}>{y}</span>
-              </div>
-            ))}
-          </div>
+          <Lock {...{ g, number, guess }} />
+        ) : id === 8 ? (
+          <Snake {...{ g, direction, ms, run }} />
+        ) : id === 13 ? (
+          <Lines {...{ g, colors, backup, refresh }} />
         ) : preview ? (
           <img src={url} width="100%" />
         ) : (
@@ -522,7 +522,16 @@ export function Board({
         <b>
           {time(g.sec)}　/　{g.moves} ходов
         </b>
-        <p>{tips[id]}</p>
+        <p>
+          {id === 7 && g.stage ? "Финал партии. " : ""}
+          {tips[id]}
+        </p>
+        {[7, 8, 9].includes(id) && (
+          <progress
+            value={id === 7 ? Math.max(...a) : g.score}
+            max={id === 7 ? 2048 : id === 8 ? 1500 : 1000}
+          />
+        )}
         {id === 1 && (
           <>
             <b>
@@ -563,7 +572,7 @@ export function Board({
             {g.flag ? "Флажки" : "Раскрытие"}
           </button>
         )}
-        {[0, 10].includes(id) && (
+        {id === 0 && (
           <div className="digits">
             {range(id === 0 ? 9 : 10).map((i) => (
               <button key={i} onClick={() => number(id === 0 ? i + 1 : i)}>
@@ -573,7 +582,52 @@ export function Board({
             <button onClick={() => number(id === 0 ? 0 : -1)}>⌫</button>
           </div>
         )}
-        {id === 10 && <button onClick={guess}>Проверить</button>}
+        {id === 5 && (
+          <>
+            <b>
+              Питание · {g.live.length} / {a.length}
+            </b>
+            <progress value={g.live.length} max={a.length} />
+          </>
+        )}
+        {id === 8 && (
+          <>
+            <b style={{ display: "block", margin: "8px 0" }}>
+              Маяки · {g.score / 100} / 15
+            </b>
+            <label>
+              Скорость{" "}
+              <select
+                value={pace}
+                onChange={(e) => {
+                  setPace(+e.target.value);
+                  e.target.blur();
+                }}
+              >
+                <option value={1.5}>Медленно</option>
+                <option value={1}>Обычно</option>
+                <option value={0.7}>Быстро</option>
+              </select>
+            </label>
+          </>
+        )}
+        {id === 13 && (
+          <>
+            <b>
+              Заполнено · {Object.values(g.lines).flat().length} / {a.length}
+            </b>
+            <button
+              onClick={() => {
+                backup();
+                g.sel = -1;
+                g.lines = {};
+                refresh();
+              }}
+            >
+              Очистить линии
+            </button>
+          </>
+        )}
         {id === 0 && (
           <>
             <button
@@ -653,7 +707,13 @@ export function Board({
         )}
         {[7, 8, 9].includes(id) && <h3>{g.score} очков</h3>}
         {realtime && (
-          <button className="primary" onClick={() => setRun(!run)}>
+          <button
+            className="primary"
+            onClick={() => {
+              if (run) queue.current = [];
+              setRun(!run);
+            }}
+          >
             {run ? <Pause /> : <Start />}
             {run ? "Пауза" : "Старт"}
           </button>

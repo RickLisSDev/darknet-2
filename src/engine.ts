@@ -1,5 +1,23 @@
 export const range = (n: number) => Array.from({ length: n }, (_, i) => i);
-export const rnd = (n: number) => Math.floor(Math.random() * n);
+let source = () => Math.random();
+export const rnd = (n: number) => Math.floor(source() * n);
+export function seeded<T>(seed: number, fn: () => T): T {
+  const old = source;
+  source = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  try {
+    return fn();
+  } finally {
+    source = old;
+  }
+}
+function draw(g: any, n: number) {
+  if (g.stream === undefined) return rnd(n);
+  g.stream = (Math.imul(g.stream, 1664525) + 1013904223) >>> 0;
+  return Math.floor((g.stream * n) / 4294967296);
+}
 function mix<T>(a: T[]) {
   for (let i = a.length - 1; i > 0; i--) {
     let j = rnd(i + 1);
@@ -113,7 +131,7 @@ export function beam(g: any) {
   }
   return r;
 }
-export function paths(n: number) {
+export function paths(n: number, proof?: number[]) {
   // Split a randomized Hamiltonian walk into colored routes.
   let cells = range(n * n).map((i) =>
     Math.floor(i / n) % 2 ? i + n - 1 - 2 * (i % n) : i,
@@ -123,13 +141,15 @@ export function paths(n: number) {
     if (j > 1) cells.splice(0, j, ...cells.slice(0, j).reverse());
     cells.reverse();
   }
+  proof?.push(...cells);
   let a = Array(n * n).fill(0);
   range(n).forEach((i) => {
     a[cells[i * n]] = a[cells[i * n + n - 1]] = i + 1;
   });
   return a;
 }
-export function game(id: number, l = 0): any {
+export function game(id: number, l = 0, proof?: number[]): any {
+  if (proof) proof.length = 0;
   let g: any = {
     id,
     l,
@@ -180,10 +200,11 @@ export function game(id: number, l = 0): any {
       else
         for (let k = 0; k < 200; k++) {
           let j = mix(near(i, n).filter((x) => x >= 0))[0];
+          proof?.unshift(i);
           [a[i], a[j]] = [a[j], a[i]];
           i = j;
         }
-      if (a.every((v: number, j: number) => v === j)) return game(id, l);
+      if (a.every((v: number, j: number) => v === j)) return game(id, l, proof);
       break;
     }
     case 3:
@@ -216,7 +237,7 @@ export function game(id: number, l = 0): any {
       for (let i of range(a.length))
         for (let k = rnd(4); k; k--) a[i] = rot(a[i]);
       g.live = connected(a, n);
-      if (g.live.length === a.length) return game(id, l);
+      if (g.live.length === a.length) return game(id, l, proof);
       break;
     }
     case 7:
@@ -252,10 +273,12 @@ export function game(id: number, l = 0): any {
         d = next;
         i = options[d];
       }
+      const route = new Set(beam(g));
+      for (let j = 1; j < a.length - 1; j++)
+        if (!route.has(j) && rnd(3) === 0) a[j] = 1 + rnd(2);
       g.ans = a.slice();
-      for (let i of range(a.length - 1))
-        if (i && rnd(3) === 0) a[i] = 1 + rnd(2);
-      if (beam(g).includes(a.length - 1)) return game(id, l);
+      for (let j = 0; j < a.length; j++) if (a[j] && rnd(2)) a[j] = 3 - a[j];
+      if (beam(g).includes(a.length - 1)) return game(id, l, proof);
       break;
     }
     case 12: {
@@ -282,15 +305,17 @@ export function game(id: number, l = 0): any {
     }
     case 13:
       g.n = 4 + l;
-      g.a = paths(g.n);
+      g.a = paths(g.n, proof);
       g.lines = {};
       break;
     case 14:
       g.n = 4 + l;
       g.a = Array(g.n * g.n).fill(0);
-      for (let i of mix(range(g.a.length)).slice(0, 4 + l * 3))
+      for (let i of mix(range(g.a.length)).slice(0, 4 + l * 3)) {
+        proof?.push(i);
         lights(g.a, i, g.n);
-      if (!g.a.some(Boolean)) return game(id, l);
+      }
+      if (!g.a.some(Boolean)) return game(id, l, proof);
   }
   return g;
 }
@@ -305,10 +330,12 @@ export function mine(g: any, i: number) {
   let { a, n, bombs } = g;
   if (a[i]) return;
   if (!g.field) {
-    let b = mix(range(n * n).filter((j) => !around(i, n).includes(j))).slice(
-      0,
-      bombs,
-    );
+    const layout = () =>
+      mix(range(n * n).filter((j) => !around(i, n).includes(j))).slice(
+        0,
+        bombs,
+      );
+    let b = g.stream === undefined ? layout() : seeded(g.stream, layout);
     g.field = range(n * n).map((j) =>
       b.includes(j) ? -1 : around(j, n).filter((k) => b.includes(k)).length,
     );
@@ -324,7 +351,7 @@ export function mine(g: any, i: number) {
 }
 function spawn(g: any) {
   let z = range(16).filter((i) => !g.a[i]);
-  g.a[z[rnd(z.length)]] = rnd(10) ? 2 : 4;
+  g.a[z[draw(g, z.length)]] = draw(g, 10) ? 2 : 4;
 }
 function piece(g: any) {
   g.shape = [
@@ -358,10 +385,10 @@ function piece(g: any) {
       [0, 1],
       [2, 1],
     ],
-  ][rnd(5)];
+  ][draw(g, 5)];
   g.x = 4;
   g.y = 0;
-  g.color = 1 + rnd(6);
+  g.color = 1 + draw(g, 6);
   if (!fits(g)) g.status = -1;
 }
 function fits(g: any) {
@@ -409,7 +436,7 @@ export function move(g: any, d: number) {
     if (i === g.food) {
       g.score += 100;
       let z = range(n * n).filter((j) => !a.includes(j));
-      g.food = z[rnd(z.length)];
+      g.food = z[draw(g, z.length)];
       if (g.score >= 1500) g.status = 1;
     } else a.pop();
   } else if (id === 9) {

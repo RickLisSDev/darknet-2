@@ -1,0 +1,572 @@
+.shell {
+  cursor: var(--cursor);
+  --frost: color-mix(in srgb, var(--surface) var(--glass), transparent);
+  --panel-bg: color-mix(in srgb, var(--surface) 85%, #32415a);
+  --edge: color-mix(in srgb, var(--accent) 25%, #ffffff15);
+}
+.shell .frame,
+.shell .taskbar,
+.shell .launcher,
+.os-popup,
+.shell .desk-menu,
+.shell .desk-box,
+.os-preview {
+  background: var(--frost);
+  backdrop-filter: blur(19px) saturate(125%);
+  border-color: var(--edge);
+}
+.shell .titlebar {
+  background: var(--panel-bg);
+}
+.shell .frame.front {
+  border-color: color-mix(in srgb, var(--accent) 54%, transparent);
+}
+.shell .frame {
+  transition:
+    opacity 0.15s,
+    transform 0.18s,
+    visibility 0.18s;
+  animation: open-os 0.18s ease-out;
+  transform-origin: center bottom;
+}
+.shell .frame[data-min="true"] {
+  visibility: hidden;
+  transform: scale(0.75) translateY(10%);
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes open-os {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(12px);
+  }
+}
+.shell .shortcut {
+  max-height: 116px;
+}
+.shell .shortcut span {
+  width: var(--icon);
+  height: var(--icon);
+}
+.shell .shortcut span svg {
+  width: 55%;
+  height: 55%;
+}
+.shell .shortcut.picked,
+.marquee {
+  background: color-mix(in srgb, var(--accent) 19%, transparent);
+  border: 1px solid var(--accent);
+}
+.marquee {
+  position: absolute;
+  pointer-events: none;
+  z-index: 10000;
+}
+.folder-symbol {
+  display: flex;
+}
+.folder-symbol button {
+  padding: 7px;
+}
+.shell .desk-menu {
+  max-height: min(410px, 84%);
+  width: 230px;
+}
+.shell .desk-menu > button {
+  padding: 9px 10px;
+}
+.shell .desk-list button {
+  white-space: normal;
+}
+.shell:not(.skin-1) .shortcut span {
+  --tint: var(--accent);
+}
+.skin0 .shortcut span,
+.skin0 .frame,
+.skin0 .os-tile {
+  border-radius: 1px;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    0 100%
+  );
+}
+.skin1 .scenery,
+.skin4 .scenery {
+  filter: grayscale(1) brightness(0.42);
+}
+.skin1 .desk:before,
+.skin4 .desk:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.skin1 .scenery:after,
+.skin4 .scenery:after {
+  background: linear-gradient(125deg, #000d, transparent);
+}
+.skin1 .rain,
+.skin4 .rain {
+  background-image: linear-gradient(90deg, transparent 95%, var(--accent));
+  background-size: 27px 127px;
+  mask-image: linear-gradient(transparent, black, transparent);
+  transform: none;
+  opacity: 0.34;
+}
+.skin2 .frame.front,
+.skin2 .os-tile {
+  box-shadow: 0 0 26px #e33be355;
+}
+.skin3 {
+  --surface: #23374c !important;
+  --panel-bg: #34475d;
+  --accent: #a9e3ff;
+}
+.skin3 .titlebar,
+.skin3 .taskbar,
+.skin3 .os-tile,
+.skin3 .launcher {
+  background: #f2f7fff0;
+  color: #122239;
+  --accent: #2357ab;
+  border-color: #aec6dc;
+}
+.skin3 .os-tile strong,
+.skin3 .taskbar .brand {
+  color: #203557;
+}
+.skin3 .os-tile select,
+.skin3 .os-tile textarea,
+.skin3 .launcher input {
+  color: #fff;
+}
+.skin3 .shortcut span {
+  background: #edf5ff;
+  --tint: #24558b !important;
+}
+.skin5 .frame,
+.skin5 .os-tile,
+.skin5 .shortcut span {
+  border-radius: 4px;
+  font-family: "Segoe UI", sans-serif;
+}
+.skin5 .scenery {
+  filter: saturate(0.42);
+}
+.skin6 .os-tile,
+.skin6 .frame {
+  backdrop-filter: blur(32px);
+  border-radius: 18px;
+}
+.skin7 .frame,
+.skin7 .taskbar,
+.skin7 .os-tile,
+.skin7 .shortcut span,
+.skin7 button {
+  border-radius: 0;
+  border-style: outset;
+  border-width: 2px;
+  box-shadow: none;
+  font-family: Tahoma, sans-serif;
+}
+.skin7 .titlebar {
+  background: linear-gradient(90deg, #0b267c, #287a92);
+}
+.aurora,
+.live-grid {
+  position: absolute;
+  inset: -25%;
+  pointer-events: none;
+}
+.aurora {
+  background:
+    radial-gradient(ellipse at 40% 40%, #18ffa64a, transparent 44%),
+    radial-gradient(ellipse at 68% 55%, #8742ff7a, transparent 50%);
+  animation: drift 13s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  to {
+    transform: rotate(60deg) translateX(12%) scale(1.3);
+  }
+}
+.live-grid {
+  background:
+    linear-gradient(#80ffe52e 1px, transparent 1px),
+    linear-gradient(90deg, #80ffe52e 1px, transparent 1px);
+  background-size: 60px 60px;
+  transform: perspective(450px) rotateX(58deg);
+  animation: flow 3s linear infinite;
+}
+@keyframes flow {
+  to {
+    background-position: 0 60px;
+  }
+}
+.os-prefs {
+  font-family: "Segoe UI", sans-serif;
+}
+.os-prefs .row,
+.os-swatches {
+  margin: 12px 0;
+}
+.os-prefs label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.os-prefs input[type="color"] {
+  width: 47px;
+  height: 34px;
+  padding: 3px;
+}
+.os-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(147px, 1fr));
+  gap: 7px;
+}
+.os-swatches button {
+  font-weight: 600;
+  justify-content: start;
+  padding: 10px;
+  font-size: 14px;
+}
+.os-swatches button:hover {
+  filter: brightness(1.36);
+}
+.os-tile {
+  position: absolute;
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--surface) var(--alpha), transparent);
+  box-shadow: 0 12px 32px #0002;
+  backdrop-filter: blur(16px);
+  border-radius: 16px;
+  padding: 12px 16px 16px;
+  max-height: calc(100% - 36px);
+  overflow: auto;
+  font:
+    14px "Segoe UI",
+    sans-serif;
+  scrollbar-width: thin;
+}
+.os-tile:focus-within,
+.os-tile:hover {
+  z-index: 1;
+}
+.os-tile progress {
+  margin: 5px 0;
+}
+.tile-grip,
+.os-month > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tile-grip {
+  touch-action: none;
+  cursor: grab;
+  color: var(--accent);
+  font: 600 11px "JetBrains Mono";
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+.tile-grip svg {
+  width: 16px;
+  height: 16px;
+}
+.tile-grip > svg + svg {
+  margin-left: auto;
+  opacity: 0.45;
+}
+.tile-grip button,
+.os-month button,
+.os-tile .tile-link {
+  background: none;
+  border: none;
+  padding: 2px;
+}
+.tile-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tile-body:not([hidden]),
+.os-tile .tile-link {
+  display: grid;
+  gap: 7px;
+  text-align: left;
+  justify-content: stretch;
+  width: 100%;
+}
+.tile-body audio,
+.tile-body select,
+.tile-body textarea,
+.tile-body button {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.tile-body textarea {
+  font: inherit;
+  user-select: text;
+  min-height: 110px;
+  resize: vertical;
+  border: none;
+  background: #0002;
+  color: inherit;
+  padding: 8px;
+}
+.tile-body .item {
+  margin: 0;
+  padding: 7px;
+}
+.tile-body .dial {
+  width: 100%;
+  height: 106px;
+}
+.os-tile .os-digits {
+  font: 900 39px Orbitron;
+  letter-spacing: 1px;
+}
+.os-month {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  font-size: 12px;
+  text-align: center;
+  gap: 2px;
+}
+.os-month > div {
+  grid-column: 1/-1;
+  justify-content: space-between;
+}
+.os-month span,
+.os-month b {
+  padding: 4px 0;
+}
+.os-month .today {
+  background: var(--accent);
+  color: #07141b;
+  border-radius: 4px;
+}
+.os-month .played {
+  text-decoration: underline;
+  color: var(--accent);
+}
+.shell .taskbar {
+  z-index: 20;
+  gap: 3px;
+  padding: 0 9px;
+}
+.shell .taskbar button {
+  padding: 8px;
+}
+.shell .launcher,
+.os-popup,
+.os-preview {
+  z-index: 22;
+}
+.os-sections {
+  display: flex;
+  grid-column: 1/-1;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.os-sections label {
+  padding: 7px;
+  cursor: pointer;
+  font-size: 13px;
+  border-radius: 6px;
+}
+.os-sections input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+}
+.os-sections .chosen {
+  background: var(--accent);
+  color: #091422;
+}
+.os-popup,
+.os-preview {
+  position: absolute;
+  right: 10px;
+  bottom: 62px;
+  border: 1px solid var(--edge);
+  padding: 16px;
+  border-radius: 14px;
+  width: 280px;
+  display: grid;
+  gap: 8px;
+  max-height: 80%;
+  overflow: auto;
+}
+.os-preview {
+  left: 24%;
+  right: auto;
+  font-size: 12px;
+  pointer-events: none;
+  animation: appear 0.24s both;
+}
+.os-preview > div {
+  position: relative;
+  height: 148px;
+  overflow: hidden;
+}
+@keyframes appear {
+  0%,
+  80% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.shell.bar-top {
+  grid-template-rows: 56px minmax(0, 1fr);
+}
+.bar-top .desk {
+  grid-row: 2;
+}
+.bar-top .taskbar {
+  grid-row: 1;
+}
+.bar-top :is(.launcher, .os-popup, .os-preview) {
+  bottom: auto;
+  top: 62px;
+}
+.auto-bar .taskbar {
+  transition: transform 0.25s;
+}
+.auto-bar:not(:has(.launcher, .os-popup))
+  .taskbar:not(:hover):not(:has(:focus-visible)) {
+  transform: translateY(calc(100% - 6px));
+}
+.auto-bar.bar-top:not(:has(.launcher, .os-popup))
+  .taskbar:not(:hover):not(:has(:focus-visible)) {
+  transform: translateY(calc(-100% + 6px));
+}
+.shell.auto-bar {
+  grid-template-rows: minmax(0, 1fr) 6px;
+}
+.shell.auto-bar.bar-top {
+  grid-template-rows: 6px minmax(0, 1fr);
+}
+.auto-bar .taskbar {
+  height: 56px;
+  align-self: start;
+}
+.auto-bar.bar-top .taskbar {
+  align-self: end;
+}
+.disk-light:after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  width: 10px;
+  height: 3px;
+  background: #70ff99;
+  box-shadow: 0 0 8px #43ff67;
+  animation: blinkdisk 0.25s infinite alternate;
+}
+@keyframes blinkdisk {
+  to {
+    opacity: 0.3;
+  }
+}
+@container (max-width:540px) {
+  .shell .titlebar {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .shell .titlebar button {
+    padding: 6px;
+  }
+  .shell .titlebar > svg {
+    display: none;
+  }
+}
+@media (max-width: 1040px) {
+  .shell .system-tray span,
+  .shell .taskbar .brand svg {
+    display: none;
+  }
+  .shell .taskbar button {
+    padding: 6px;
+    gap: 4px;
+  }
+  .shell .taskbar {
+    font-size: 12px;
+  }
+  .shell .taskbar .brand {
+    font-size: 12px;
+  }
+}
+
+.shell .desk,
+.shell {
+  overflow: clip;
+}
+.shell .frame .titlebar {
+  overflow: hidden;
+  white-space: nowrap;
+}
+.os-tile .tile-body {
+  overflow: hidden auto;
+}
+
+.shell .overlay {
+  z-index: 30000;
+}
+.shell .error {
+  z-index: 30001;
+  bottom: 68px;
+}
+.shell .os-prefs button:hover {
+  border-color: var(--accent);
+}
+.shell .shortcut {
+  font-size: clamp(11px, 1vw, 13px);
+}
+.shell .os-tile {
+  max-width: calc(100% - 36px);
+}
+.shell .os-tile .tile-body {
+  min-height: 0;
+}
+.shell .os-tile .tile-body .item {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.shell .titlebar {
+  flex-shrink: 0;
+}
+.shell .taskbar .system-tray span {
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shell .fixed-app {
+  border-bottom-color: var(--accent);
+}
+.shell .os-prefs .file-input {
+  margin: 8px 0;
+}
+.shell .os-prefs label input[type="range"] {
+  max-width: 165px;
+}
+@container (max-width:450px) {
+  .shell .titlebar {
+    font-size: 11px;
+  }
+  .shell .titlebar button {
+    padding: 4px;
+  }
+  .shell .titlebar button svg {
+    width: 13px;
+  }
+}

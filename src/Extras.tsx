@@ -1,3 +1,4 @@
+import { layout, snap, type Tile } from "./gestures";
 import React, { useEffect, useRef, useState } from "react";
 import { range } from "./engine";
 import { kinds, sizes, hint } from "./variants";
@@ -91,7 +92,13 @@ export function Options({ g, change, p }: any) {
             value={c.l}
             onChange={(e) => pick("l", +e.target.value)}
           >
-            {["Легко", "Обычно", "Средне", "Сложно", "Эксперт"].map((v, i) => (
+            {[
+              "Очень легко",
+              "Легко",
+              "Нормально",
+              "Сложно",
+              "Очень сложно",
+            ].map((v, i) => (
               <option key={i} value={i}>
                 {v}
               </option>
@@ -289,121 +296,296 @@ function outline(v: number, w: number, h: number) {
   return path;
 }
 export function Puzzle({ g, p, refresh }: any) {
-  let { a, n, rows, turns, sel } = g;
-  let [zoom, scale] = useState(1),
+  const [folder, setFolder] = useState<File[]>([]);
+  function readPhoto(f: File) {
+    let im = new Image(),
+      src = URL.createObjectURL(f);
+    im.onerror = () => {
+      warn("Не удалось открыть изображение");
+      URL.revokeObjectURL(src);
+    };
+    im.onload = () => {
+      URL.revokeObjectURL(src);
+      let c = document.createElement("canvas"),
+        s = Math.min(1, 1400 / Math.max(im.width, im.height));
+      c.width = Math.max(1, im.width * s);
+      c.height = Math.max(1, im.height * s);
+      c.getContext("2d")!.drawImage(im, 0, 0, c.width, c.height);
+      delete g.diskPicture;
+      p.pic = c.toDataURL("image/jpeg", 0.84);
+      p.gallery = [
+        p.pic,
+        ...p.gallery.filter((v: string) => v !== p.pic),
+      ].slice(0, 8);
+      warn("");
+      refresh();
+    };
+    im.src = src;
+  }
+  const { a, n, rows, sel } = g;
+  const [zoom, scale] = useState(1),
     [preview, peek] = useState(false),
     [img, set] = useState<HTMLImageElement>(),
     [error, warn] = useState("");
-  let canvas = useRef<HTMLCanvasElement>(null),
-    drag = useRef(-1);
-  let url = p.pic || art[g.scene || 0];
+  const canvas = useRef<HTMLCanvasElement>(null),
+    drag = useRef<any>(null);
+  if (!g.table) {
+    g.table = layout(g);
+    if (g.moves > 0)
+      for (let i = 0; i < a.length; i++) {
+        if (a[i] !== i || g.turns[i]) continue;
+        g.table[i].x = 1 + (i % n);
+        g.table[i].y = (rows * 0.45 + 2) / 2 + 0.5 + Math.floor(i / n);
+        snap(g.table, i, n);
+      }
+    g.undo = [];
+    g.sel = -1;
+  }
+  const tiles: Tile[] = g.table,
+    W = n * 2.45 + 3,
+    H = rows * 1.45 + 2;
+  const paths = React.useMemo(
+    () => range(a.length).map((i) => outline(i, n, rows)),
+    [n, rows],
+  );
+  const url = (g.diskPicture ?? p.pic) || art[g.scene || 0];
   useEffect(() => {
-    let im = new Image();
+    const im = new Image();
     im.onload = () => set(im);
     im.src = url;
     return () => {
       im.onload = null;
     };
   }, [url]);
-  const right = (i: number) => a[i] === i && !turns[i];
-  function finish() {
+  const group = (i: number) => tiles.filter((b) => b.group === tiles[i]?.group);
+  const counts = new Map<number, number>();
+  tiles.forEach((b) => counts.set(b.group, (counts.get(b.group) || 0) + 1));
+  const order = range(a.length).sort(
+    (i, j) =>
+      Number(tiles[i].group === tiles[g.sel]?.group) -
+      Number(tiles[j].group === tiles[g.sel]?.group),
+  );
+  function backup() {
+    g.undo.push({ table: structuredClone(tiles) });
+    if (g.undo.length > Math.min(25, Math.ceil(3000 / a.length)))
+      g.undo.shift();
+  }
+  function finish(i: number) {
+    if (i >= 0 && snap(tiles, i, n)) {
+      if (p.fx && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+        canvas.current?.animate(
+          [{ filter: "brightness(1.2)" }, { filter: "none" }],
+          { duration: 270 },
+        );
+      if (group(i).length === a.length) g.status = 1;
+    }
     g.moves++;
-    g.sel = -1;
-    if (a.every((_: any, i: number) => right(i))) g.status = 1;
     refresh();
   }
-  function backup() {
-    g.undo.push({ a: a.slice(), turns: turns.slice() });
-    if (g.undo.length > 30) g.undo.shift();
-  }
   function rotate(i: number) {
-    if (!g.rotate || i < 0 || right(i)) return;
+    if (!g.rotate || i < 0 || group(i).length !== 1) return;
     backup();
-    turns[i] = (turns[i] + 1) % 4;
-    finish();
+    g.sel = i;
+    tiles[i].r = (tiles[i].r + 1) % 4;
+    finish(i);
   }
-  function choose(i: number, j = sel) {
-    if (right(i)) return;
-    if (j < 0 || i === j) {
-      g.sel = i;
-      refresh();
-      return;
-    }
-    if (right(j)) return;
-    backup();
-    [a[i], a[j]] = [a[j], a[i]];
-    [turns[i], turns[j]] = [turns[j], turns[i]];
-    finish();
-  }
-  useEffect(() => {
-    let c = canvas.current;
+  const unit = Math.min(180, Math.floor(3800 / W));
+  function paint() {
+    const c = canvas.current;
     if (!c || !img) return;
-    let ctx = c.getContext("2d")!,
-      unit = Math.min(250, Math.floor(3600 / n));
-    c.width = unit * n;
-    c.height = unit * rows;
-    ctx.scale(unit, unit);
-    for (let i of range(a.length)) {
-      let v = a[i],
-        fit = right(i);
+    const ctx = c.getContext("2d")!;
+    const d = drag.current;
+    const cache = d?.background;
+    if (cache) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.drawImage(cache, 0, 0);
+    }
+    ctx.setTransform(unit, 0, 0, unit, 0, 0);
+    const scale = Math.max(n / img.width, rows / img.height),
+      iw = img.width * scale,
+      ih = img.height * scale;
+    if (!cache) {
+      ctx.clearRect(0, 0, W + 1, H + 1);
+      ctx.strokeStyle = "#7397b788";
+      ctx.lineWidth = 0.025;
+      ctx.setLineDash([0.15, 0.1]);
+      ctx.strokeRect(0.5, (H - rows) / 2, n, rows);
+      ctx.setLineDash([]);
+
+      ctx.globalAlpha = g.l < 2 ? 0.21 : 0.07;
+      ctx.drawImage(
+        img,
+        (img.width - n / scale) / 2,
+        (img.height - rows / scale) / 2,
+        n / scale,
+        rows / scale,
+        0.5,
+        (H - rows) / 2,
+        n,
+        rows,
+      );
+      ctx.globalAlpha = 1;
+    }
+    const selected = tiles[g.sel]?.group;
+    for (const i of order) {
+      const b = tiles[i],
+        active = b.group === selected;
+      if (cache && !active) continue;
+      if (active && d && d.i >= 0 && !d.background) {
+        const layer = document.createElement("canvas");
+        layer.width = c.width;
+        layer.height = c.height;
+        layer.getContext("2d")!.drawImage(c, 0, 0);
+        d.background = layer;
+      }
       ctx.save();
-      ctx.translate((i % n) + 0.5, Math.floor(i / n) + 0.5);
-      ctx.rotate((turns[i] * Math.PI) / 2);
-      if (!fit) ctx.scale(0.67, 0.67);
+      ctx.translate(b.x, b.y);
+      ctx.rotate((b.r * Math.PI) / 2);
       ctx.translate(-0.5, -0.5);
-      let path = outline(v, n, rows);
       ctx.save();
-      ctx.clip();
-      ctx.drawImage(img, -(v % n), -Math.floor(v / n), n, rows);
+      ctx.clip(paths[i]);
+      ctx.drawImage(
+        img,
+        (n - iw) / 2 - (i % n),
+        (rows - ih) / 2 - Math.floor(i / n),
+        iw,
+        ih,
+      );
       ctx.restore();
-      ctx.strokeStyle = i === sel ? "#46ffc3" : fit ? "#ffffff33" : "#ffffff88";
-      ctx.lineWidth = i === sel ? 0.05 : 0.012;
-      ctx.stroke(path);
+      ctx.strokeStyle = active
+        ? "#6bffe1"
+        : counts.get(b.group)! > 1
+          ? "#ffffff33"
+          : "#cee3ffbb";
+      ctx.lineWidth = active ? 0.042 : 0.018;
+      ctx.stroke(paths[i]);
       ctx.restore();
     }
-  }, [img, g.moves, sel, preview, a]);
-  function index(e: any) {
-    let b = e.currentTarget.getBoundingClientRect();
-    return (
-      Math.floor(((e.clientX - b.left) * n) / b.width) +
-      n * Math.floor(((e.clientY - b.top) * rows) / b.height)
-    );
+  }
+  useEffect(paint, [img, g.moves, sel, preview, tiles]);
+  function point(e: any) {
+    const b = e.currentTarget.getBoundingClientRect();
+    return [
+      ((e.clientX - b.left) * W) / b.width,
+      ((e.clientY - b.top) * H) / b.height,
+    ];
+  }
+  function hit(x: number, y: number) {
+    const ctx = canvas.current!.getContext("2d")!;
+    for (let j = order.length - 1; j >= 0; j--) {
+      const i = order[j],
+        b = tiles[i];
+      if (Math.abs(x - b.x) > 0.75 || Math.abs(y - b.y) > 0.75) continue;
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, b.x, b.y);
+      ctx.rotate((b.r * Math.PI) / 2);
+      ctx.translate(-0.5, -0.5);
+      const found = ctx.isPointInPath(paths[i], x, y);
+      ctx.restore();
+      if (found) return i;
+    }
+    return -1;
+  }
+  function release() {
+    const d = drag.current;
+    drag.current = null;
+    if (d?.moved) finish(d.i);
   }
   return (
     <div className="game">
       <section className="arena puzzle">
         <div style={{ width: zoom * 100 + "%" }}>
           {preview ? (
-            <img src={url} width="100%" />
+            <img
+              src={url}
+              width="100%"
+              style={{ aspectRatio: n + "/" + rows, objectFit: "cover" }}
+            />
           ) : (
             <canvas
               ref={canvas}
-              style={{ width: "100%" }}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                rotate(index(e));
-              }}
+              width={Math.ceil(W * unit)}
+              height={Math.ceil(H * unit)}
+              style={{ width: "100%", touchAction: "none" }}
+              onContextMenu={(e) => e.preventDefault()}
               onPointerDown={(e) => {
-                if (!e.button) drag.current = index(e);
+                if (drag.current) return;
+                const [x, y] = point(e),
+                  i = hit(x, y);
+                if (e.button === 2) {
+                  rotate(i);
+                  return;
+                }
+                e.currentTarget.setPointerCapture(e.pointerId);
+                const parent = e.currentTarget.parentElement!.parentElement!;
+                drag.current = {
+                  i,
+                  x,
+                  y,
+                  parent,
+                  left: parent.scrollLeft,
+                  top: parent.scrollTop,
+                  cx: e.clientX,
+                  cy: e.clientY,
+                };
+                g.sel = i;
+                refresh();
               }}
-              onPointerUp={(e) => {
-                if (e.button) return;
-                let i = index(e);
-                choose(i, drag.current === i ? sel : drag.current);
-                drag.current = -1;
+              onPointerMove={(e) => {
+                const d = drag.current;
+                if (!d) return;
+                if (d.i < 0) {
+                  d.parent.scrollTo(
+                    d.left + d.cx - e.clientX,
+                    d.top + d.cy - e.clientY,
+                  );
+                  return;
+                }
+                const rect = d.parent.getBoundingClientRect();
+                const edgeScroll = (value: number, min: number, max: number) =>
+                  value < min + 24 ? -14 : value > max - 24 ? 14 : 0;
+                if (zoom > 1)
+                  d.parent.scrollBy(
+                    edgeScroll(e.clientX, rect.left, rect.right),
+                    edgeScroll(e.clientY, rect.top, rect.bottom),
+                  );
+                const [x, y] = point(e);
+                if (!d.moved) {
+                  if (Math.hypot(x - d.x, y - d.y) < 0.035) return;
+                  backup();
+                  d.moved = true;
+                }
+                const members = group(d.i);
+                let dx = x - d.x,
+                  dy = y - d.y;
+                for (const b of members) {
+                  dx = Math.max(0.74 - b.x, Math.min(W - 0.74 - b.x, dx));
+                  dy = Math.max(0.74 - b.y, Math.min(H - 0.74 - b.y, dy));
+                }
+                for (const b of members) {
+                  b.x += dx;
+                  b.y += dy;
+                }
+                d.x += dx;
+                d.y += dy;
+                paint();
               }}
+              onPointerUp={release}
+              onPointerCancel={release}
+              onLostPointerCapture={release}
             />
           )}
         </div>
       </section>
       <aside className="panel tools">
         <b>
-          {a.filter((_: any, i: number) => right(i)).length} / {a.length} ·{" "}
-          {time(g.sec)}
+          В сборке {Math.max(...counts.values())} / {a.length} · {time(g.sec)}
         </b>
         <p>
-          Перетащите деталь или выберите две для обмена.{" "}
-          {g.rotate && "Правая кнопка вращает деталь."}
+          Собирайте в любом месте. Верные соседи соединятся и будут двигаться
+          вместе. Тяните фон для прокрутки.{" "}
+          {g.rotate && "Правая кнопка вращает деталь. Соединяйте без наклона."}
         </p>
         <label>
           Масштаб {zoom * 100}%
@@ -417,7 +599,10 @@ export function Puzzle({ g, p, refresh }: any) {
           />
         </label>
         {g.rotate && (
-          <button disabled={sel < 0} onClick={() => rotate(sel)}>
+          <button
+            disabled={sel < 0 || group(sel).length !== 1}
+            onClick={() => rotate(sel)}
+          >
             Повернуть ↻
           </button>
         )}
@@ -427,18 +612,14 @@ export function Puzzle({ g, p, refresh }: any) {
         <button
           onClick={() => {
             backup();
-            const edge = (v: number) =>
-              v < n || v >= a.length - n || v % n === 0 || v % n === n - 1;
-            let free = range(a.length).filter((i) => !right(i)),
-              pool = free
-                .map((i) => [a[i], turns[i]])
-                .sort((a, b) => +edge(b[0]) - +edge(a[0]));
-            free
-              .sort((a, b) => +edge(b) - +edge(a))
-              .forEach((i, j) => {
-                [a[i], turns[i]] = pool[j];
-              });
-            finish();
+            const sorted = layout(g, true);
+            tiles.forEach((b, i) => {
+              if (counts.get(b.group) === 1) {
+                b.x = sorted[i].x;
+                b.y = sorted[i].y;
+              }
+            });
+            finish(-1);
           }}
         >
           Края по периметру
@@ -454,11 +635,43 @@ export function Puzzle({ g, p, refresh }: any) {
           Отменить ход
         </button>
         <h3>Галерея</h3>
+        <label className="folder-select">
+          Выбрать папку
+          <input
+            type="file"
+            hidden
+            multiple
+            {...{ webkitdirectory: "" }}
+            onChange={(e) => {
+              const files = Array.from(e.target.files || [])
+                .filter((f) => /\.(jpe?g|png|webp)$/i.test(f.name))
+                .sort((a, b) =>
+                  a.name.localeCompare(b.name, undefined, { numeric: true }),
+                );
+              setFolder(files);
+              warn(files.length ? "" : "Нет картинок JPG, PNG или WebP");
+              if (files.length) readPhoto(files[0]);
+            }}
+          />
+        </label>
+        {!!folder.length && (
+          <select
+            aria-label="Картинки из папки"
+            onChange={(e) => readPhoto(folder[+e.target.value])}
+          >
+            {folder.map((f, i) => (
+              <option key={i} value={i}>
+                {f.name}
+              </option>
+            ))}
+          </select>
+        )}
         <div className="gallery">
           {[...art, ...p.gallery].map((v, i) => (
             <button
               key={i}
               onClick={() => {
+                delete g.diskPicture;
                 p.pic = i < 3 ? "" : v;
                 g.scene = i < 3 ? i : 0;
                 refresh();
@@ -474,34 +687,14 @@ export function Puzzle({ g, p, refresh }: any) {
           onChange={(e) => {
             let f = e.target.files?.[0];
             if (!f) return;
-            let im = new Image(),
-              src = URL.createObjectURL(f);
-            im.onerror = () => {
-              warn("Не удалось открыть изображение");
-              URL.revokeObjectURL(src);
-            };
-            im.onload = () => {
-              URL.revokeObjectURL(src);
-              let c = document.createElement("canvas"),
-                s = Math.min(1, 1400 / Math.max(im.width, im.height));
-              c.width = Math.max(1, im.width * s);
-              c.height = Math.max(1, im.height * s);
-              c.getContext("2d")!.drawImage(im, 0, 0, c.width, c.height);
-              p.pic = c.toDataURL("image/jpeg", 0.84);
-              p.gallery = [
-                p.pic,
-                ...p.gallery.filter((v: string) => v !== p.pic),
-              ].slice(0, 8);
-              warn("");
-              refresh();
-            };
-            im.src = src;
+            readPhoto(f);
           }}
         />
         {error}
         {p.pic && (
           <button
             onClick={() => {
+              delete g.diskPicture;
               p.gallery = p.gallery.filter((v: string) => v !== p.pic);
               p.pic = "";
               refresh();

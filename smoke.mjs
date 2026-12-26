@@ -14,9 +14,31 @@ try {
     errors.push(e);
     console.log(e);
   });
-  page.setDefaultTimeout(3000);
+  page.setDefaultTimeout(8500);
   await page.goto("http://127.0.0.1:4231");
-  await page.waitForSelector(".shortcut");
+
+  await page.evaluate(
+    () => (localStorage.darknet = JSON.stringify({ version: 2, credits: 30 })),
+  );
+  const login = async (create = false) => {
+    if (create)
+      await page.getByText("Создать аккаунт", { exact: true }).click();
+    if (create)
+      await page.getByLabel("Логин", { exact: true }).fill("operator");
+    else
+      await page
+        .getByLabel("Профиль", { exact: true })
+        .selectOption("operator");
+    await page
+      .getByRole("button", {
+        name: create ? "Зарегистрироваться" : "Войти в систему",
+        exact: true,
+      })
+      .click();
+    await page.waitForSelector(".shortcut");
+  };
+  await login(true);
+
   const launch = async (i) => {
     await page.locator(".brand").click();
     await page.locator(".launcher button").nth(i).click();
@@ -27,12 +49,10 @@ try {
     await page.locator(".console input").press("Enter");
   };
   await page.waitForTimeout(950);
-  await page.screenshot({ path: "menu.png" });
   await launch(13);
   await page.getByText("Пошути").click();
   await page.getByText("Что с городом?").click();
   await page.waitForTimeout(420);
-  await page.screenshot({ path: "nexus.png" });
   await close();
   await page.locator('[data-app="9"]').click();
   await page.locator("summary").first().click();
@@ -44,12 +64,20 @@ try {
   await page.getByText("Прочитать все").click();
   await close();
   await launch(12);
+  await page.locator(".looks nav").getByText("Обои").click();
   await page.getByText("Бирюзовый прилив").click();
+  await page.getByText("Купить за 30 DC").click();
   await close();
   await page.locator('[data-app="20"]').dragTo(page.locator('[data-app="1"]'));
   await page.reload();
+  await login();
   await page.waitForTimeout(950);
-  const desk = await page.evaluate(() => JSON.parse(localStorage.darknet).desk);
+  const desk = await page.evaluate(
+    () =>
+      JSON.parse(
+        JSON.parse(localStorage.getItem("darknet.account.operator")).data,
+      ).desk,
+  );
   assert.equal(desk.slots[20], 0);
   assert.equal(desk.wall, 1);
   assert.deepEqual(desk.found, [0]);
@@ -73,7 +101,12 @@ try {
   await command("play 11");
   await page.keyboard.press("1");
   assert.equal(
-    await page.evaluate(() => JSON.parse(localStorage.darknet).games[10].input),
+    await page.evaluate(
+      () =>
+        JSON.parse(
+          JSON.parse(localStorage.getItem("darknet.account.operator")).data,
+        ).games[10].input,
+    ),
     "1",
   );
   await page.locator('[data-tab="8"]').click();
@@ -82,31 +115,52 @@ try {
   await page.locator('.front [title="Свернуть"]').click();
   await page.waitForTimeout(300);
   const snake = () =>
-    page.evaluate(() => JSON.parse(localStorage.darknet).games[8].moves);
+    page.evaluate(
+      () =>
+        JSON.parse(
+          JSON.parse(localStorage.getItem("darknet.account.operator")).data,
+        ).games[8].moves,
+    );
   let count = await snake();
   await command("play 1");
   await page.keyboard.press("2");
   await page.waitForTimeout(500);
   assert.equal(await snake(), count);
   assert.equal(
-    await page.evaluate(() => JSON.parse(localStorage.darknet).games[10].input),
+    await page.evaluate(
+      () =>
+        JSON.parse(
+          JSON.parse(localStorage.getItem("darknet.account.operator")).data,
+        ).games[10].input,
+    ),
     "1",
   );
-  await page.locator('.front [title="Развернуть"]').click();
   await page.locator('.front [title="Восстановить"]').click();
+  await page.locator('.front [title="Развернуть"]').click();
   await page.locator('[data-tab="8"]').click();
   await command("help");
   await page.waitForTimeout(450);
-  await page.screenshot({ path: "windows.png" });
   await page.evaluate(() => {
-    let p = JSON.parse(localStorage.darknet);
+    let p = JSON.parse(
+      JSON.parse(localStorage.getItem("darknet.account.operator")).data,
+    );
     delete p.desk;
-    localStorage.darknet = JSON.stringify(p);
+    const account = JSON.parse(
+      localStorage.getItem("darknet.account.operator"),
+    );
+    account.data = JSON.stringify(p);
+    localStorage.setItem("darknet.account.operator", JSON.stringify(account));
   });
   await page.reload();
+  await login();
   await page.waitForSelector(".shortcut");
   assert.equal(
-    await page.evaluate(() => JSON.parse(localStorage.darknet).games[10].input),
+    await page.evaluate(
+      () =>
+        JSON.parse(
+          JSON.parse(localStorage.getItem("darknet.account.operator")).data,
+        ).games[10].input,
+    ),
     "1",
   );
   await launch(1);
@@ -115,7 +169,6 @@ try {
     await page.waitForSelector(".arena");
     if (i === 0) {
       await page.waitForTimeout(400);
-      await page.screenshot({ path: "sudoku.png" });
       for (const [mode, n] of [
         [1, 9],
         [2, 16],
@@ -159,12 +212,20 @@ try {
     console.log("module", i + 1);
   }
   await page.reload();
+  await login();
   await page.waitForSelector(".shortcut");
   assert.equal(
-    await page.evaluate(() => JSON.parse(localStorage.darknet).stats[1].wins),
+    await page.evaluate(
+      () =>
+        JSON.parse(
+          JSON.parse(localStorage.getItem("darknet.account.operator")).data,
+        ).stats[1].wins,
+    ),
     1,
   );
-  const saved = await page.evaluate(() => localStorage.darknet);
+  const saved = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("darknet.account.operator")).data,
+  );
   await launch(7);
   await page.locator("#imp").setInputFiles({
     name: "save.json",
@@ -181,7 +242,12 @@ try {
   });
   await page.locator(".error").click();
   assert.equal(
-    await page.evaluate(() => JSON.parse(localStorage.darknet).stats[1].wins),
+    await page.evaluate(
+      () =>
+        JSON.parse(
+          JSON.parse(localStorage.getItem("darknet.account.operator")).data,
+        ).stats[1].wins,
+    ),
     1,
   );
   await page.setViewportSize({ width: 900, height: 680 });

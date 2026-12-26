@@ -1,6 +1,9 @@
 import React from "react";
-export function mission(date: string) {
-  return (Math.floor(Date.parse(date) / 86400000) + 2) % 15;
+export function mission(date: string, library: number[]) {
+  const games = [...library].sort((a, b) => a - b);
+  return (
+    games[(Math.floor(Date.parse(date) / 86400000) + 2) % games.length] ?? -1
+  );
 }
 export function speak(p: any, msg: string) {
   p.messages.unshift(msg);
@@ -26,7 +29,7 @@ export function greet(p: any, h: number) {
   );
 }
 export function Nexus({ p, launch, names, stage, date, update }: any) {
-  let i = mission(date),
+  let i = mission(date, p.library),
     done = p.quest === date;
   return (
     <div className="nexus">
@@ -38,9 +41,17 @@ export function Nexus({ p, launch, names, stage, date, update }: any) {
       <p>{p.messages[0]}</p>
       <div className="panel">
         <b>Миссия дня · 60 DC</b>
-        <p>Победите в {names[i]} до полуночи.</p>
-        <button disabled={done} onClick={() => launch(20 + i)}>
-          {done ? "Выполнено · награда получена" : "Начать миссию"}
+        <p>
+          {i < 0
+            ? "Установите игру, чтобы получить задание."
+            : "Победите в " + names[i] + " до полуночи."}
+        </p>
+        <button disabled={done} onClick={() => launch(i < 0 ? 14 : 20 + i)}>
+          {done
+            ? "Выполнено · награда получена"
+            : i < 0
+              ? "В магазин"
+              : "Начать миссию"}
         </button>
       </div>
       <div className="row">

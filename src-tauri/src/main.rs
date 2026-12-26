@@ -1,37 +1,55 @@
 #![windows_subsystem = "windows"]
+mod accounts;
 use rusqlite::Connection;
 use std::sync::Mutex;
-use tauri::{Manager, State};
-type Db = Mutex<Connection>;
+use tauri::Manager;
+
 #[tauri::command]
-fn load(db: State<Db>) -> Result<String, String> {
-    db.lock()
-        .unwrap()
-        .query_row("SELECT data FROM profile WHERE id=1", [], |row| row.get(0))
-        .map_err(|e| e.to_string())
+async fn export_file(
+    window: tauri::WebviewWindow,
+    filename: String,
+    data: String,
+) -> Result<bool, String> {
+    let extension = match filename.rsplit_once('.') {
+        Some((_, "dndisk")) => "dndisk",
+        Some((_, "dnrecords")) => "dnrecords",
+        _ => return Err("Неизвестный формат".into()),
+    };
+    if filename.contains(['/', '\\', ':']) || data.len() > 8_000_000 {
+        return Err("Недопустимое имя или размер файла".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let path = rfd::FileDialog::new()
+            .set_parent(&window)
+            .set_title("Сохранить как")
+            .set_file_name(filename)
+            .add_filter("DARKNET", &[extension])
+            .save_file();
+        let Some(path) = path else { return Ok(false) };
+        std::fs::write(path, data).map_err(|e| format!("Ошибка сохранения: {e}"))?;
+        Ok(true)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
-#[tauri::command]
-fn save(db: State<Db>, data: String) -> Result<(), String> {
-    db.lock()
-        .unwrap()
-        .execute("UPDATE profile SET data=?1 WHERE id=1", [data])
-        .map(|_| ())
-        .map_err(|e| e.to_string())
-}
+
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
             let path = app.path().app_local_data_dir()?;
             std::fs::create_dir_all(&path)?;
             let db = Connection::open(path.join("arcade.sqlite"))?;
-            db.execute_batch(
-                "CREATE TABLE IF NOT EXISTS profile(id INTEGER PRIMARY KEY,data TEXT NOT NULL);
- INSERT OR IGNORE INTO profile VALUES(1,'{}');",
-            )?;
-            app.manage(Mutex::new(db));
+            accounts::setup(&db)?;
+            app.manage(Mutex::new(accounts::Accounts { db, active: None }));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![load, save])
+        .invoke_handler(tauri::generate_handler![
+            accounts::list_profiles,
+            accounts::sign_in,
+            accounts::save,
+            accounts::sign_out,
+            export_file
+        ])
         .run(tauri::generate_context!())
         .expect("Darknet");
 }

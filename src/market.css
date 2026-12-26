@@ -1,0 +1,74 @@
+.rig-display {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px;
+  background: linear-gradient(110deg, #13333b, #101729 68%), #101729;
+  border: 1px solid #33535b;
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+
+.miner h2,
+.fans {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.rig-display {
+  padding: 18px 12px;
+}
+.fans svg {
+  color: var(--accent);
+  width: 38px;
+  height: 38px;
+}
+.spinning {
+  animation: spin 2s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.rig-display strong {
+  font: 900 20px Orbitron;
+}
+.shop-link {
+  margin: 18px 0;
+  width: 100%;
+}
+.wall-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 12px;
+}
+.wall-picker button {
+  display: grid;
+  justify-items: start;
+  padding: 8px;
+  font-size: 12px;
+}
+.wall-picker img {
+  width: 100%;
+  border-radius: 5px;
+}
+.launcher {
+  scrollbar-width: thin;
+}
+.desk-menu {
+  position: absolute;
+  background: #0d1526f7;
+  border: 1px solid #405068;
+  border-radius: 12px;
+  box-shadow: 0 12px 30px #0009;
+  display: grid;
+  padding: 8px;
+  width: 225px;
+}
+.desk-menu button {
+  justify-content: flex-start;
+  background: none;
+  border-color: transparent;
+}

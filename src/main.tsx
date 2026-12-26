@@ -1,3 +1,21 @@
+import { stageGame } from "./stages";
+import { LevelPicker } from "./LevelPicker";
+import "./arcade.css";
+import { systemState } from "./virtual";
+import { Darkfox } from "./Darkfox";
+import { Cad } from "./Cad";
+
+import { Market, Doc, Art } from "./Bazaar";
+import { Miner } from "./Market";
+import { initialRig, rank, tick } from "./economy";
+import { Startup } from "./Startup";
+import { Login } from "./Login";
+import { Exchange } from "./FileManager";
+import { LogicBoard } from "./LogicBoard";
+import { GAME_COUNT } from "./logic-games";
+import { browserSignIn, browserSave } from "./browser-accounts";
+import { Crown, SunMoon } from "lucide-react";
+import "./system.css";
 import { newRound } from "./variants";
 import { Options, Sudoku, Puzzle as Jigsaw } from "./Extras";
 import { speak, greet, mission } from "./Nexus";
@@ -43,6 +61,13 @@ import "@fontsource/jetbrains-mono/latin-400.css";
 import "@fontsource/orbitron/latin-900.css";
 import "./style.css";
 import "./desktop.css";
+import "./network.css";
+import "./cad.css";
+import "./sites.css";
+import "./os.css";
+import "./motion.css";
+import { styles, accents, normalizeAppearance } from "./appearance";
+import { defaults } from "./Workbench";
 import { art } from "./art";
 import { Board, time } from "./Play";
 import { game, range } from "./engine";
@@ -62,6 +87,8 @@ const names = [
   "Firewall",
   "Spectrum",
   "Blackout",
+  "Танго",
+  "Ферзи",
 ];
 const desc = [
   "Судоку",
@@ -79,6 +106,8 @@ const desc = [
   "Ящики",
   "Цветные линии",
   "Выключатели",
+  "Солнца и луны",
+  "Ферзи по цветным областям",
 ];
 const icons = [
   Grid3x3,
@@ -96,6 +125,8 @@ const icons = [
   Box,
   Workflow,
   Sun,
+  SunMoon,
+  Crown,
 ];
 const labels = [
   "Главная",
@@ -116,23 +147,6 @@ const shades = [
   "#ffb96a",
   "#6d98ff",
 ];
-const themes = [
-  "Matrix",
-  "Cyberpunk",
-  "Red Alert",
-  "Ghost",
-  "Toxic",
-  "Deep Ocean",
-];
-const accents = [
-  "#45f8bb",
-  "#c891ff",
-  "#ff5873",
-  "#e1e9fa",
-  "#d4ff46",
-  "#54c6ff",
-];
-const avatars = ["◈", "☠", "♞", "☢", "★", "♛"];
 const story = [
   "В эфире старого порта появился сигнал. Восстановите три фрагмента передачи.",
   "Сигнал ведёт в архив. Верните питание и соберите карту тоннелей.",
@@ -149,7 +163,14 @@ const sectors = [
 ];
 const fresh = () => ({
   version: 2,
+  library: [],
+  system: systemState(),
+  rig: initialRig(),
+  starter: true,
+  awards: [],
+  friends: Object.create(null),
   stars: {},
+  cleared: {} as Record<number, number[]>,
   gallery: [],
   messages: [],
   quest: "",
@@ -164,6 +185,7 @@ const fresh = () => ({
   fx: true,
   scale: 100,
   volume: 22,
+  panicKey: "F8",
   keys: ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"],
   games: {},
   stats: names.map(() => ({ wins: 0, loss: 0, best: 0, sec: 0, score: 0 })),
@@ -180,25 +202,46 @@ let p: any = fresh(),
   clock = new Date(),
   confirming = "",
   binding = -1;
+let account = "",
+  switching = false,
+  storeTarget = -1;
 let sound = new Audio("/click.wav"),
   queue = Promise.resolve();
 function save() {
-  let data = JSON.stringify(p);
+  if (!account) return;
+  const ui = p.desk.ui;
+  if (ui) {
+    if (ui.last != null && ui.last !== p.credits)
+      ui.log = [
+        [new Date().toLocaleTimeString("ru-RU"), p.credits - ui.last],
+        ...ui.log,
+      ].slice(0, 20);
+    ui.last = p.credits;
+  }
+  const login = account,
+    data = JSON.stringify(p);
   queue = queue
+    .catch(() => {})
     .then(async () => {
       if (isTauri()) await invoke("save", { data });
-      else localStorage.darknet = data;
+      else browserSave(login, data);
     })
     .catch(() => {
       error = "Не удалось сохранить прогресс";
+      throw Error(error);
     });
+  void queue.catch(() => {});
 }
 function day() {
   return clock.toLocaleDateString("sv-SE");
 }
 function tasks() {
-  let k = Math.floor(Date.parse(day()) / 86400000) % 15;
-  return [k, (k + 4) % 15, (k + 8) % 15];
+  const targets = [...p.library].sort((a, b) => a - b);
+  if (!targets.length) return [];
+  let k = Math.floor(Date.parse(day()) / 86400000);
+  return targets
+    .slice(0, Math.min(3, targets.length))
+    .map((_, i) => targets[(k + i) % targets.length]);
 }
 function level() {
   return Math.min(100, 1 + Math.floor(p.xp / 150));
@@ -211,26 +254,39 @@ function badges() {
         name + " × " + v,
         "Победы в игре «" + desc[i] + "»",
         p.stats[i].wins >= v,
+        v === 1 ? 0 : v === 5 ? 1 : 2,
       ]),
     ),
-    ["Hello World", "Первая победа", !!total],
-    ["Brain.exe", "Сложное судоку без подсказок", p.clean],
-    ["Химик", "50 побед в колбочках", p.stats[1].wins >= 50],
-    ["Без права на ошибку", "Сапёр за 30 секунд", p.quick],
+    ["Hello World", "Первая победа", !!total, 0],
+    ["Brain.exe", "Сложное судоку без подсказок", p.clean, 2],
+    ["Химик", "50 побед в колбочках", p.stats[1].wins >= 50, 3],
+    ["Без права на ошибку", "Сапёр за 30 секунд", p.quick, 1],
     [
       p.night ? "404 Sleep Not Found" : "???",
       p.night ? "Запуск ночью" : "Скрытое достижение",
       p.night,
+      1,
+      "night",
     ],
-    ["Root Access", "Достичь уровня 76", level() >= 76],
+    ["Root Access", "Достичь уровня 76", level() >= 76, 3],
     [
       "Системный администратор",
       "Победить во всех играх",
       p.stats.every((v: any) => v.wins),
+      3,
     ],
   ];
 }
+const rarities = [
+  ["Обычное", "#bac6d8", 15],
+  ["Редкое", "#6dbfff", 45],
+  ["Эпическое", "#c993ff", 120],
+  ["Легендарное", "#ffd77d", 300],
+] as const;
+const gamePrice = (id: number) =>
+  [120, 160, 200][id % 3] * (p.rig.levels.broker ? 0.75 : 1);
 function update(id = wm.game) {
+  if (!account || switching) return;
   let g = p.games[id];
   if (g?.status && !g.done) {
     let previous = chapter(p),
@@ -242,6 +298,10 @@ function update(id = wm.game) {
     s.score = Math.max(s.score, g.score);
     if (win) {
       s.wins++;
+      if (g.stage) {
+        const done = (p.cleared[id] ??= []);
+        if (!done.includes(g.stage)) done.push(g.stage);
+      }
       s.best = s.best ? Math.min(s.best, g.sec || 1) : g.sec || 1;
       if (id === 0 && g.l >= 3 && !g.hints) p.clean = true;
       if (id === 3 && g.sec <= 30) p.quick = true;
@@ -250,19 +310,31 @@ function update(id = wm.game) {
         let d = (p.daily[day()] ??= []);
         if (!d.includes(id)) {
           d.push(id);
-          bonus = d.length === 3 ? 100 : 25;
+          bonus =
+            tasks().length === 3 && tasks().every((i) => d.includes(i))
+              ? 100
+              : 25;
         }
       }
-      g.reward = 20 + g.l * 5 + bonus;
+      g.reward =
+        20 +
+        g.l * 5 +
+        bonus +
+        5 * rank(p.rig, "pulse") +
+        (bonus ? 10 * rank(p.rig, "lens") : 0) +
+        (!g.hints ? 20 * rank(p.rig, "bounty") : 0);
       p.credits += g.reward;
-      p.xp += 50 + g.l * 10;
+      g.xpReward = Math.round(
+        (50 + g.l * 10) * (1 + 0.2 * rank(p.rig, "cortex")),
+      );
+      p.xp += g.xpReward;
 
       if (id === 1) {
         g.rating = g.hints ? 1 : g.moves <= (g.par ?? g.moves) ? 3 : 2;
         if (g.level)
           p.stars[g.level] = Math.max(p.stars[g.level] || 0, g.rating);
       }
-      if (id === mission(day()) && p.quest !== day()) {
+      if (id === mission(day(), p.library) && p.quest !== day()) {
         p.quest = day();
         p.credits += 60;
         g.reward += 60;
@@ -295,32 +367,61 @@ function update(id = wm.game) {
     p.history.unshift({ id, date: day(), win, sec: g.sec });
     p.history.length = Math.min(100, p.history.length);
   }
+  for (const [name, , earned, rarity, code] of badges()) {
+    const key = String(code ?? name);
+    if (!earned || p.awards.includes(key)) continue;
+    p.awards.push(key);
+    const reward = rarities[Number(rarity)][2];
+    p.credits += reward;
+    notify(p, "Достижение «" + name + "» · +" + reward + " DC", 4);
+  }
   save();
   render();
 }
-function go(k: number) {
-  wm.open(k);
+let panic = false;
+function go(k: number, lookTab?: number) {
+  wm.open(k, lookTab);
   binding = -1;
   confirming = "";
   update();
 }
 function start(i: number, l?: number, config?: any) {
+  if (!names[i]) return;
+  if (!p.library.includes(i)) {
+    storeTarget = i;
+    go(14);
+    return;
+  }
   p.last = i;
   if (
     !p.games[i] ||
     l !== undefined ||
-    (p.games[i].done && !wm.frames.some((f) => f.key === i + 20))
+    (p.games[i].done &&
+      !p.games[i].diskAuthor &&
+      !wm.frames.some((f) => f.key === i + 20))
   ) {
     let c = config ?? p.games[i] ?? {};
     let difficulty =
       i === 1 && c.level
-        ? Math.floor((c.level - 1) / 200)
+        ? Math.min(4, Math.floor(c.level / 200))
         : i === 0 && c.mode === 3
           ? 2
           : i === 2
             ? Math.min(4, Math.floor((c.size || 0) / 2))
             : (l ?? c.l ?? 0);
-    p.games[i] = newRound(i, difficulty, c, day());
+    const stage =
+      config !== undefined
+        ? i === 1
+          ? config.level
+          : config.stage
+        : !p.games[i]
+          ? 1
+          : c.stage
+            ? Math.min(1000, c.stage + Number(l === undefined && c.status > 0))
+            : 0;
+    p.games[i] = stage
+      ? stageGame(i, stage)
+      : newRound(i, difficulty, c, day());
     p.games[i].uid = Date.now();
   }
   go(20 + i);
@@ -333,8 +434,7 @@ function fullscreen() {
   else document.documentElement.requestFullscreen();
 }
 function Card({ i }: any) {
-  let Icon = icons[i],
-    s = p.stats[i],
+  let s = p.stats[i],
     g = p.games[i];
   return (
     <button
@@ -342,11 +442,9 @@ function Card({ i }: any) {
       style={{ "--tone": shades[i % 6] } as any}
       onClick={() => start(i)}
     >
-      <span className="art">
-        <Icon strokeWidth={1.5} />
-      </span>
+      <Art pic={i} />
       <span className="info">
-        <small>MOD / {String(i + 1).padStart(2, "0")}</small>
+        <small>{p.cleared[i]?.length ?? 0} / 1000</small>
         <strong>{names[i]}</strong>
         <span>{desc[i]}</span>
       </span>
@@ -363,6 +461,7 @@ function Card({ i }: any) {
   );
 }
 function App() {
+  const ui = (p.desk.ui ??= defaults());
   const lvl = level(),
     rank = [
       "Guest",
@@ -381,23 +480,6 @@ function App() {
     ),
     daily = p.daily[day()] || [],
     ach = badges();
-  function buy(key: string, cost: number, apply: () => void) {
-    if (!p.owned.includes(key)) {
-      if (p.credits < cost) {
-        error = "Не хватает " + (cost - p.credits) + " DC";
-        render();
-        return;
-      }
-      error = "";
-      p.credits -= cost;
-      p.owned.push(key);
-    }
-    apply();
-    update();
-  }
-  function price(key: string, cost: number) {
-    return p.owned.includes(key) ? "" : " · " + cost + " DC";
-  }
   function contents(page: number, menu: boolean) {
     let id = page - 20,
       g = p.games[id];
@@ -409,7 +491,7 @@ function App() {
           : 1;
       return (
         <>
-          <div className="heading">
+          <div className="heading stage-heading">
             <button
               onClick={() => {
                 wm.close(page);
@@ -420,19 +502,51 @@ function App() {
               Назад
             </button>
             <h2>{names[id]}</h2>
+            <LevelPicker
+              key={g.uid}
+              g={g}
+              cleared={p.cleared[id] ?? []}
+              pick={(n: number) => {
+                nextConfig = { stage: n, level: n };
+                confirming = "new0";
+                render();
+              }}
+            />
+            {id > 2 && choices === 1 && (
+              <button
+                onClick={() => {
+                  nextConfig = {};
+                  confirming = "new0";
+                  render();
+                }}
+              >
+                Свободная игра
+              </button>
+            )}
             {id > 2 && choices > 1 && (
               <select
-                value={g.l}
+                aria-label="Свободная игра"
+                value={g.stage ? -1 : g.l}
                 onChange={(e) => {
+                  nextConfig = {};
                   confirming = "new" + e.target.value;
                   render();
                 }}
               >
+                <option disabled value={-1}>
+                  Свободная игра
+                </option>
                 {range(choices).map((k) => (
                   <option key={k} value={k}>
-                    {id === 0
-                      ? ["Легко", "Обычно", "Средне", "Сложно", "Эксперт"][k]
-                      : "Уровень " + (k + 1)}
+                    {choices === 5
+                      ? [
+                          "Очень легко",
+                          "Легко",
+                          "Нормально",
+                          "Сложно",
+                          "Очень сложно",
+                        ][k]
+                      : "Сложность " + (k + 1)}
                   </option>
                 ))}
               </select>
@@ -450,6 +564,7 @@ function App() {
               }}
             />
           )}
+          {g.diskAuthor && <p>Партия с дискеты · {g.diskAuthor}</p>}
           {g.done ? (
             <div className="panel result">
               <Trophy size={64} />
@@ -459,18 +574,28 @@ function App() {
                   {"☆".repeat(3 - g.rating)}
                 </h2>
               )}
-              {id === 1 && g.level > 0 && g.level < 1000 && (
-                <button onClick={() => start(1, 0, { level: g.level + 1 })}>
+              {g.status > 0 && g.stage && g.stage < 1000 && (
+                <button
+                  onClick={() =>
+                    start(id, 0, { stage: g.stage + 1, level: g.stage + 1 })
+                  }
+                >
                   Следующий уровень
                 </button>
               )}
-              <h1>{g.status > 0 ? "Модуль пройден" : "Партия завершена"}</h1>
+              <h1>
+                {g.status > 0
+                  ? g.stage
+                    ? "Уровень " + g.stage + " пройден"
+                    : "Модуль пройден"
+                  : "Партия завершена"}
+              </h1>
               <p>
                 {time(g.sec)}　·　{g.moves} ходов　·　{g.score} очков
               </p>
               {g.reward ? (
                 <b>
-                  +{50 + g.l * 10} XP　+{g.reward} DC
+                  +{g.xpReward ?? 50 + g.l * 10} XP　+{g.reward} DC
                 </b>
               ) : (
                 id === 10 && <p>Код {g.ans}</p>
@@ -479,11 +604,22 @@ function App() {
                 Ещё раз
               </button>
             </div>
+          ) : id >= 15 ? (
+            <LogicBoard
+              key={g.uid}
+              g={g}
+              refresh={() => update(id)}
+              restart={() => {
+                nextConfig = undefined;
+                confirming = "new0";
+                render();
+              }}
+            />
           ) : id === 0 && g.mode !== undefined ? (
             <Sudoku
               g={g}
               refresh={() => update(0)}
-              blocked={menu || !!confirming || wm.game !== 0}
+              blocked={panic || menu || !!confirming || wm.game !== 0}
             />
           ) : id === 2 && g.rows ? (
             <Jigsaw key={g.uid} g={g} p={p} refresh={() => update(2)} />
@@ -498,9 +634,10 @@ function App() {
                 render();
               }}
               keys={p.keys}
-              blocked={menu || !!confirming || wm.game !== id}
-              picture={p.pic}
+              blocked={panic || menu || !!confirming || wm.game !== id}
+              picture={g.diskPicture ?? p.pic}
               setPic={(v: string) => {
+                delete g.diskPicture;
                 p.pic = v;
                 update();
               }}
@@ -509,6 +646,40 @@ function App() {
         </>
       );
     }
+    if (page === 18)
+      return (
+        <Darkfox
+          {...{ p, icons, gamePrice, names, go, start, update, clock }}
+          day={day()}
+        />
+      );
+    if (page === 16) return <Miner {...{ p, update, go }} />;
+    if (page === 19) return <Doc {...{ p, go }} />;
+    if (page === 14 || page === 17)
+      return (
+        <Market
+          key={page + "-" + (page === 14 ? storeTarget : -1)}
+          initial={page === 14 ? storeTarget : -1}
+          secret={page === 17}
+          {...{ p, go, update, names, desc, start, gamePrice, clock }}
+        />
+      );
+    if (page === 15)
+      return (
+        <Exchange
+          {...{ p, names, update }}
+          login={account}
+          importDisk={(disk: any, preserve: boolean) => {
+            const i = disk.game;
+            if (!p.library.includes(i)) p.library.push(i);
+            if (disk.save && !(preserve && p.games[i])) {
+              wm.close(i + 20);
+              p.games[i] = disk.save;
+            }
+            notify(p, "Установлено с дискеты · " + names[i], 1);
+          }}
+        />
+      );
     if (page <= 1)
       return (
         <>
@@ -532,7 +703,7 @@ function App() {
                   : "Сектор 0" +
                     (sector + 1) +
                     " / 05　·　" +
-                    p.stats.filter((v: any) => v.wins).length +
+                    p.stats.slice(0, 15).filter((v: any) => v.wins).length +
                     " из 15 модулей"}
               </p>
               <button className="primary" onClick={() => go(2)}>
@@ -543,7 +714,7 @@ function App() {
           )}
           <div className="heading">
             <h2>{page ? "Все игры" : "Игровые модули"}</h2>
-            <b> / 15</b>
+            <b> / {p.library.length}</b>
             {!page && (
               <button className="link" onClick={() => go(1)}>
                 Все игры <ChevronRight />
@@ -552,12 +723,29 @@ function App() {
           </div>
           <div className="cards">
             {(page
-              ? range(15)
-              : [p.last, ...range(15).filter((i) => i !== p.last)].slice(0, 6)
-            ).map((i) => (
+              ? p.library
+              : [...p.library]
+                  .sort((a, b) => Number(b === p.last) - Number(a === p.last))
+                  .slice(0, 6)
+            ).map((i: number) => (
               <Card key={i} i={i} />
             ))}
           </div>
+          {!p.library.length && (
+            <p>
+              Библиотека пуста. Выберите первую игру в магазине или установите
+              игру с дискеты.
+            </p>
+          )}
+          <button
+            className="primary shop-link"
+            onClick={() => {
+              storeTarget = -1;
+              go(14);
+            }}
+          >
+            МАГАЗИН
+          </button>
         </>
       );
     if (page === 2)
@@ -608,7 +796,7 @@ function App() {
             Получено {ach.filter((a) => a[2]).length} / {ach.length}
           </h2>
           <div className="cards">
-            {ach.map(([name, detail, on]) => (
+            {ach.map(([name, detail, on, rarity]) => (
               <div
                 key={name}
                 className="panel"
@@ -617,6 +805,17 @@ function App() {
                 <Trophy color={on ? "gold" : "gray"} />
                 <h3>{name}</h3>
                 {detail}
+                <small
+                  className="ach-rarity"
+                  style={
+                    {
+                      "--rarity": rarities[Number(rarity)][1],
+                    } as React.CSSProperties
+                  }
+                >
+                  {rarities[Number(rarity)][0]} · +{rarities[Number(rarity)][2]}{" "}
+                  DC
+                </small>
               </div>
             ))}
           </div>
@@ -707,52 +906,23 @@ function App() {
             />
           </label>
           <h3>Аватар</h3>
-          <div className="row">
-            {avatars.map((v, i) => (
-              <button
-                className={p.avatar === i ? "active" : ""}
-                key={i}
-                onClick={() => buy("a" + i, i * 15, () => (p.avatar = i))}
-              >
-                {v}
-                {price("a" + i, i * 15)}
-              </button>
-            ))}
+          <div style={{ width: 110 }}>
+            <Art pic={27 + p.avatar} />
           </div>
-          <h3>Оформление карточек</h3>
-          <button
-            onClick={() => buy("border", 60, () => (p.border = !p.border))}
-          >
-            {p.border ? "Обычное" : "Неон" + price("border", 60)}
-          </button>{" "}
-          <button onClick={() => buy("crt", 40, () => (p.crt = !p.crt))}>
-            CRT {p.crt ? "✓" : price("crt", 40)}
-          </button>
+          <button onClick={() => go(12, 2)}>Персонализация</button>
         </div>
       );
     return (
-      <div className="panel settings">
-        <h2>Оформление</h2>
-        <div className="row">
-          {themes.map((v, i) => (
-            <button
-              key={v}
-              style={{ color: accents[i] }}
-              className={p.theme === i ? "active" : ""}
-              onClick={() => buy("t" + i, i < 2 ? 0 : 80, () => (p.theme = i))}
-            >
-              {v}
-              {i > 1 && price("t" + i, 80)}
-            </button>
-          ))}
-        </div>
-        {["volume", "glow", "scale"].map((k, i) => (
+      <div className="panel settings system-settings">
+        <h2>Система</h2>
+        <button onClick={() => go(12, 0)}>Персонализация</button>
+        {["volume", "scale"].map((k, i) => (
           <label key={k}>
-            {["Громкость", "Свечение", "Масштаб"][i]} {p[k]}%
+            {["Громкость", "Масштаб"][i]} {p[k]}%
             <input
               type="range"
-              min={i === 2 ? 80 : 0}
-              max={i === 2 ? 120 : 100}
+              min={i === 1 ? 80 : 0}
+              max={i === 1 ? 120 : 100}
               value={p[k]}
               onChange={(e) => {
                 p[k] = +e.target.value;
@@ -786,6 +956,18 @@ function App() {
             </button>
           ))}
         </div>
+        <button
+          onClick={() => {
+            binding = 4;
+            render();
+          }}
+        >
+          Аварийная кнопка · {binding === 4 ? "Нажмите клавишу" : p.panicKey}
+        </button>
+        <p>
+          Открывает макет Siemens NX 10. Повторное нажатие возвращает в игру.
+          Esc отменяет назначение.
+        </p>
         <h3>Сохранения</h3>
         <div className="row">
           <button
@@ -837,14 +1019,22 @@ function App() {
   return (
     <div
       className={
-        "shell " +
+        "shell skin" +
+        ui.skin +
+        (ui.top ? " bar-top " : " ") +
+        (ui.auto ? " auto-bar " : " ") +
         (p.fx ? "" : "still ") +
         (p.crt && p.fx ? "crt " : "") +
         (p.border ? "neon" : "")
       }
       style={
         {
-          "--accent": accents[p.theme],
+          "--accent":
+            ui.tint ||
+            (p.theme ? accents[p.theme] : styles[ui.skin]?.[1] || accents[0]),
+          "--surface": styles[ui.skin]?.[2] || "#0b1222",
+          "--glass": ui.glass + "%",
+          "--cursor": ui.cursor,
           "--shine": p.glow / 100,
           zoom: p.scale / 100,
           height: 10000 / p.scale + "vh",
@@ -868,7 +1058,9 @@ function App() {
           daily,
           tasks: tasks(),
           level: lvl,
-          locked: !!confirming,
+          locked: panic || !!confirming,
+          login: account,
+          signOut,
         }}
       />
       {confirming && (
@@ -885,6 +1077,7 @@ function App() {
               <button
                 onClick={() => {
                   confirming = "";
+                  nextConfig = undefined;
                   render();
                 }}
               >
@@ -901,10 +1094,18 @@ function App() {
                     update();
                   } else {
                     wm.frames = [];
+                    wm.space = 0;
                     p =
                       confirming === "reset"
-                        ? fresh()
-                        : { ...fresh(), ...pending };
+                        ? {
+                            ...fresh(),
+                            library: p.library,
+                            starter: p.starter,
+                            system: {
+                              ...systemState(),
+                            },
+                          }
+                        : restore(pending);
                     greet(p, clock.getHours());
                     p.desk ??= desktopState();
                     go(0);
@@ -933,53 +1134,185 @@ function App() {
 }
 let pending: any, nextConfig: any;
 const root = createRoot(document.getElementById("root")!);
-function render() {
-  root.render(<App />);
+const reducedMotion = () =>
+  matchMedia("(prefers-reduced-motion: reduce)").matches;
+let startup: "bios" | "os" | null = reducedMotion() ? null : "bios";
+function finishStartup() {
+  if (startup === "os") {
+    greet(p, clock.getHours());
+    save();
+  }
+  startup = null;
+  render();
 }
-async function boot() {
+function render() {
+  root.render(
+    startup && !panic ? (
+      <Startup phase={startup} login={account} finish={finishStartup} />
+    ) : account && !switching ? (
+      <>
+        <div
+          inert={panic}
+          style={{
+            display: "contents",
+            visibility: panic ? "hidden" : "visible",
+          }}
+        >
+          <App key={account} />
+        </div>
+        {panic && <Cad exit={toggleCad} />}
+      </>
+    ) : (
+      <Login enter={enter} />
+    ),
+  );
+}
+function restore(data: any) {
+  const next = { ...fresh(), ...data };
+  if (!data.cleared)
+    next.cleared[1] = Object.keys(next.stars)
+      .map(Number)
+      .filter((n) => n > 0 && n <= 1000);
+  next.stats = Array.from(
+    { length: GAME_COUNT },
+    (_, i) => data.stats?.[i] ?? freshStats(),
+  );
+  if (!Array.isArray(data.library) && data.version === 2) {
+    next.library = range(15);
+    next.starter = false;
+  }
+  if (!data.system) {
+    next.system.pins = next.library.filter((i: number) => i < 3);
+  }
+  if (next.keys.includes(next.panicKey))
+    next.panicKey = ["F8", "F7", "F6", "F4", "F2"].find(
+      (k) => !next.keys.includes(k),
+    )!;
+  next.friends = Object.assign(Object.create(null), next.friends);
+  for (const g of Object.values<any>(next.games)) {
+    g.wait = null;
+    g.running = false;
+  }
+  next.desk ??= desktopState();
+  next.desk.ui ??= defaults();
+  normalizeAppearance(next);
+  return next;
+}
+function freshStats() {
+  return { wins: 0, loss: 0, best: 0, sec: 0, score: 0 };
+}
+async function enter(login: string, create: boolean) {
+  if (switching) throw Error("Подождите завершения выхода");
+  const raw = isTauri()
+    ? await invoke<string>("sign_in", { login, create })
+    : await browserSignIn(login, create);
   try {
-    Object.assign(
-      p,
-      JSON.parse(
-        isTauri() ? await invoke<string>("load") : localStorage.darknet || "{}",
-      ),
-    );
-  } catch {
-    document.getElementById("root")!.textContent =
-      "Ошибка чтения сохранения. Перезапустите приложение.";
-    return;
+    p = restore(JSON.parse(raw));
+  } catch (e) {
+    if (isTauri()) await invoke("sign_out");
+    throw Error("Не удалось прочитать профиль");
   }
-  for (let g of Object.values<any>(p.games)) g.wait = null;
-  greet(p, clock.getHours());
+  try {
+    localStorage.setItem("darknet.lastProfile", login);
+  } catch {}
+
+  account = login;
+  storeTarget = -1;
+  if (p.name === "Operator") p.name = login.slice(0, 16);
+  if (p.fx && !reducedMotion()) startup = "os";
+  else greet(p, clock.getHours());
   if (clock.getHours() < 6) p.night = true;
-  if (p.fx) {
-    let intro = document.createElement("div");
-    intro.className = "intro";
-    intro.textContent = "> DARKNET 2.0  /  SYSTEM READY_";
-    document.body.appendChild(intro);
-    setTimeout(() => intro.remove(), 800);
+  update();
+}
+async function signOut() {
+  if (switching) return;
+  switching = true;
+  save();
+  try {
+    await queue;
+    if (isTauri()) await invoke("sign_out");
+    account = "";
+    wm.frames = [];
+    wm.space = 0;
+    confirming = "";
+    binding = -1;
+    error = "";
+    nextConfig = undefined;
+    p = fresh();
+  } catch {
+    error = "Выход отменён: не удалось сохранить профиль";
+  } finally {
+    switching = false;
+    render();
   }
+}
+function toggleCad() {
+  panic = !panic;
+  if (panic) {
+    sound.pause();
+    document.querySelectorAll("audio").forEach((a) => a.pause());
+    (document.activeElement as HTMLElement)?.blur();
+  }
+  if (isTauri())
+    void getCurrentWindow()
+      .setTitle(
+        panic ? "NX 10.0 — Моделирование — Фланец_021.prt" : "DARKNET 2.0",
+      )
+      .catch(() => {});
+  render();
+}
+function boot() {
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (!account || switching) return;
+      if (!panic && binding >= 0 && wm.active === 7 && !confirming) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (e.repeat || /^(Control|Alt|Shift|Meta)/.test(e.code)) return;
+        if (e.code !== "Escape" && e.code && !p.keys.includes(e.code)) {
+          if (binding === 4) p.panicKey = e.code;
+          else if (e.code !== p.panicKey) p.keys[binding] = e.code;
+        }
+        binding = -1;
+        update();
+        return;
+      }
+      if (e.code === p.panicKey || panic) {
+        e.stopImmediatePropagation();
+        if (e.code === p.panicKey) {
+          e.preventDefault();
+          if (!e.repeat) {
+            binding = -1;
+            toggleCad();
+          }
+        }
+      }
+    },
+    true,
+  );
+  render();
   document.addEventListener("click", (e) => {
-    if (p.volume && (e.target as Element).closest("button")) {
+    if (
+      !startup &&
+      !panic &&
+      p.volume &&
+      (e.target as Element).closest("button")
+    ) {
       sound.volume = p.volume / 100;
       sound.currentTime = 0;
       sound.play().catch(() => {});
     }
   });
   window.addEventListener("keydown", (e) => {
-    if (binding >= 0 && wm.active === 7) {
-      e.preventDefault();
-      if (!p.keys.includes(e.code) && e.code !== "Escape")
-        p.keys[binding] = e.code;
-      binding = -1;
-      update();
-    } else if (e.key === "Escape") {
+    if (e.key === "Escape") {
       if (document.querySelector(".launcher")) {
         document.querySelector<HTMLButtonElement>(".brand")?.click();
         return;
       }
       if (confirming) {
         confirming = "";
+        nextConfig = undefined;
         render();
       } else if (wm.active >= 0) {
         wm.close(wm.active);
@@ -989,13 +1322,21 @@ async function boot() {
   });
   setInterval(() => {
     clock = new Date();
+    if (account && !startup && !switching && p.rig.running) {
+      const income = tick(p.rig);
+      p.credits += income;
+      if (income || clock.getSeconds() % 15 === 0) save();
+    }
     let id = wm.game;
     let g = p.games[id];
     if (
+      account &&
+      !switching &&
       g &&
       !g.done &&
+      !panic &&
       !confirming &&
-      !document.querySelector(".launcher") &&
+      !document.querySelector(".launcher,.desk-box,.desk-menu,.os-popup") &&
       document.hasFocus() &&
       (![8, 9].includes(id) || g.running)
     ) {
@@ -1005,6 +1346,5 @@ async function boot() {
     }
     render();
   }, 1000);
-  update();
 }
 boot();

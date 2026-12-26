@@ -1,0 +1,347 @@
+.shell .stage-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.stage-heading h2 {
+  flex: 1;
+  margin: 0;
+  font:
+    700 19px Orbitron,
+    "Segoe UI",
+    sans-serif;
+}
+.stage-heading > select {
+  font-size: 12px;
+  max-width: 160px;
+}
+.shell .route-picker > button {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, #0a1422);
+}
+.route-map {
+  position: absolute;
+  z-index: 5;
+  right: 12px;
+  top: 88px;
+  max-height: calc(100% - 104px);
+  overflow: auto;
+  width: min(560px, calc(100% - 24px));
+  padding: 16px;
+  background: #0e192bf7;
+  border: 1px solid #49617e;
+  box-shadow: 0 12px 40px #000b;
+  border-radius: 16px;
+  backdrop-filter: blur(20px);
+}
+.route-map form,
+.route-pages {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.route-pages {
+  margin: 12px 0;
+}
+.route-map input {
+  width: 95px;
+  cursor: text !important;
+}
+.route-map button,
+.route-map select {
+  padding: 9px;
+}
+.route-levels {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 5px;
+}
+.route-levels button {
+  padding: 10px 0;
+  font-size: 12px;
+}
+.route-levels .cleared {
+  background: #184440;
+  color: #8effce;
+}
+.route-levels .active {
+  outline: 2px solid var(--accent);
+}
+@container (max-width:500px) {
+  .route-levels {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+.shell .game .arena {
+  border-color: #32465f;
+  background:
+    radial-gradient(ellipse at 50% 20%, #19304980, transparent 70%),
+    repeating-linear-gradient(90deg, #ffffff03 0 1px, transparent 1px 28px),
+    #080f1c;
+  box-shadow: inset 0 0 50px #01061970;
+}
+.shell .game .tools {
+  background: linear-gradient(155deg, #19283d, #0b1220);
+  border-top: 2px solid var(--accent);
+  font-family: "Segoe UI", sans-serif;
+}
+.game .tools > b:first-child {
+  color: var(--accent);
+  font: 600 13px "JetBrains Mono";
+}
+.shell .game .grid {
+  padding: 5px;
+  box-shadow:
+    0 0 0 1px #385171,
+    0 14px 28px #0005;
+  border-radius: 10px;
+  background: #060c18;
+}
+.shell .game .grid button {
+  transition:
+    filter 0.15s,
+    box-shadow 0.15s;
+}
+.shell .game .grid button:hover:not(:disabled) {
+  filter: brightness(1.35);
+}
+.shell .game .grid button:active {
+  filter: brightness(1.65);
+}
+.game .sudoku button:not(.related, .selected, .diag) {
+  background: #152238;
+  border-color: #26394f;
+}
+.game .sudoku button.related {
+  background: #234151;
+}
+.game .sudoku button.selected {
+  outline: 2px solid #88ffe3;
+  z-index: 1;
+}
+.game .arena.puzzle canvas {
+  box-shadow: 0 3px 20px #0006;
+  border-radius: 6px;
+}
+.game .tubes button {
+  box-shadow:
+    inset 5px 0 6px #bdefff33,
+    inset -4px 0 5px #0e143470,
+    0 10px 12px #02061b88;
+}
+.game .tubes button i {
+  box-shadow:
+    inset 8px 0 3px #ffffff38,
+    inset -6px 0 5px #1a224b42;
+}
+.game .g3 .closed,
+.game .g6 button:not(:empty) {
+  background: linear-gradient(145deg, #334b6e, #192b46);
+  border: 1px solid #435978;
+  box-shadow:
+    inset 0 -4px 0 #111c2c,
+    inset 0 1px 0 #ffffff35;
+  font-weight: 700;
+}
+.game .g3 button svg {
+  color: #ff737f;
+  width: 60%;
+  height: 60%;
+}
+.game .g4 button {
+  background: radial-gradient(circle, #314961, #14273c);
+  font-size: 7cqw;
+  text-shadow: 0 0 13px currentColor;
+}
+.game .g4 button.reverse {
+  background:
+    repeating-linear-gradient(45deg, #ad9eff0c 0 2px, transparent 2px 6px),
+    linear-gradient(135deg, #313467, #19233e);
+  border-color: #6566b6;
+  color: #aeaffe !important;
+  text-shadow: none;
+}
+.game .g5 .powered svg,
+.game .g13 svg {
+  filter: drop-shadow(0 0 4px currentColor);
+}
+.game .g5 .powered {
+  background: #102e36;
+}
+.game .grid .block {
+  position: relative;
+  box-shadow:
+    inset 0 3px 1px #fff6,
+    inset 0 -4px 1px #020d284d;
+  font-weight: 800;
+}
+.game .grid .block:after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  background: linear-gradient(138deg, #fff3, transparent 53%, #06153728);
+}
+.game .g7 button {
+  border-radius: 11px;
+  font: bold 6cqw Orbitron;
+}
+.game .g8 button.snake-tail,
+.game .g8 button.snake-head {
+  box-shadow:
+    0 0 12px #59ffb655,
+    inset 0 -4px 0 #0002;
+  border-radius: 30%;
+}
+.game .g8 button.snake-head {
+  box-shadow: 0 0 10px white;
+}
+.game .g8 button.beacon {
+  border-radius: 50%;
+  box-shadow: 0 0 14px #ff5483;
+  animation: beacon-pulse 1s infinite alternate;
+}
+@keyframes beacon-pulse {
+  to {
+    transform: scale(0.7);
+  }
+}
+.game .cipher h1 {
+  font: 700 38px Orbitron;
+  letter-spacing: 10px;
+  background: #091322;
+  border: 1px solid #2b585b;
+  padding: 20px;
+  border-radius: 12px;
+  color: var(--accent);
+  text-shadow: 0 0 18px var(--accent);
+}
+.game .g11 button {
+  position: relative;
+  color: #c7e9ff;
+  font-size: 7cqw;
+}
+.game .g11 button.beam-on {
+  color: #fff !important;
+  background: #401d33 !important;
+  box-shadow: inset 0 0 15px #fd466b33;
+}
+.laser-path {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 3px #ff174d);
+}
+.beam-on span {
+  z-index: 1;
+}
+.game .g12 button svg {
+  width: 66%;
+  height: 66%;
+  stroke-width: 1.55;
+}
+.game .g12 .brick {
+  background:
+    repeating-linear-gradient(135deg, #ffffff08 0 5px, transparent 5px 9px),
+    #2c4157 !important;
+  box-shadow:
+    inset 0 -5px 0 #0003,
+    inset 0 2px 0 #ffffff2a;
+}
+.game .g12 .crate {
+  background: #453623 !important;
+  border-color: currentColor;
+}
+.game .g13 {
+  gap: 0;
+}
+.game .g13 button {
+  border-radius: 0;
+}
+.game .g13 button.selected {
+  background: #213e56 !important;
+  color: var(--accent) !important;
+}
+.game .g14 button {
+  background: radial-gradient(circle, #1e3048, #101b2c);
+  border-radius: 14%;
+}
+.game .g14 span {
+  width: 51%;
+  height: 51%;
+  border-radius: 50%;
+  border: 2px solid #415373;
+  box-shadow: inset 0 3px 5px #0005;
+}
+.game .g14 .lit span {
+  border-color: #fff9;
+  background: #fff9;
+  box-shadow: 0 0 16px white;
+}
+.logic-grid button[data-symbol] {
+  font-size: 8cqw;
+  box-shadow:
+    inset 0 2px 0 #ffffff18,
+    inset 0 -3px 0 #0002;
+}
+.logic-grid button[data-symbol="sun"] {
+  color: #ffcb54 !important;
+  background: #4b321f;
+  text-shadow: 0 0 15px #ffab35;
+}
+.logic-grid button[data-symbol="moon"] {
+  color: #97dbff !important;
+  background: #182e51;
+  text-shadow: 0 0 12px #4baaff;
+}
+.logic-grid button[data-symbol="queen"] {
+  color: #fff3c9;
+  text-shadow:
+    0 3px 0 #111c,
+    0 0 12px #ffdf7380;
+}
+.logic-grid button[data-symbol]:disabled {
+  border-color: #ffdf7580;
+}
+.logic-grid button.conflict[data-symbol] {
+  box-shadow: inset 0 0 0 3px #ff6786;
+}
+.shell .game .grid.g9 {
+  max-width: max(125px, 55cqh - 91px);
+}
+.shell .result {
+  text-align: center;
+  background: radial-gradient(ellipse at top, #193849, #0b1221 80%);
+  padding: 36px 12px;
+}
+.shell .result > svg {
+  display: block;
+  color: #ffdc79;
+  filter: drop-shadow(0 0 12px #ffd65c60);
+  margin: 0 auto 15px;
+}
+.shell .result button {
+  margin: 10px;
+}
+
+.game .g11 button:first-child:before {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: 48%;
+  width: 48%;
+  height: 3px;
+  background: #ff5068;
+  box-shadow: 0 0 7px #ff2745;
+}
+.shell .stage-heading > button {
+  padding: 10px 12px;
+}
+.shell .stage-heading h2 {
+  font-size: clamp(14px, 2.2cqw, 20px);
+}

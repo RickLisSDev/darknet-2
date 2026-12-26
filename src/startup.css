@@ -1,0 +1,226 @@
+.dn-start {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  background: #030406;
+  color: #cbd2de;
+  font:
+    clamp(14px, 1.35vw, 22px)/1.65 "JetBrains Mono",
+    monospace;
+  --accent: #64f8d3;
+}
+.dn-post {
+  position: absolute;
+  inset: 7vh 6vw;
+}
+.dn-post:after,
+.dn-load:after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(transparent 0 2px, #0002 2px 3px);
+}
+.post-head,
+.load-top,
+.load-status {
+  display: flex;
+  align-items: center;
+}
+.post-head {
+  padding-bottom: 1.3em;
+  border-bottom: 1px solid #57616f;
+  gap: 1.5em;
+}
+.post-head b {
+  font-size: 1.28em;
+  color: #f4f6fd;
+  letter-spacing: 0.07em;
+}
+.post-head span,
+.load-top span {
+  margin-left: auto;
+  color: #929bad;
+}
+.post-glyph {
+  display: grid;
+  place-items: center;
+  width: 2.1em;
+  height: 1.64em;
+  color: #030406;
+  background: #cbd2de;
+  font: bold italic 2em Arial;
+  letter-spacing: -0.08em;
+}
+.post-caption {
+  color: white;
+  margin: 1.7em 0 1em;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.post-test {
+  max-width: 49em;
+  display: grid;
+  grid-template-columns: 32% auto 6ch;
+  line-height: 1.86;
+}
+.post-test b {
+  color: #8df2b3;
+}
+.post-ready {
+  margin-top: 1.4em;
+  color: #fff;
+  display: inline-block;
+}
+.post-caret {
+  display: inline-block;
+  background: currentColor;
+  width: 0.6em;
+  height: 0.2em;
+  animation: dn-blink 0.45s steps(2) infinite;
+}
+@keyframes dn-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.post-footer {
+  position: fixed;
+  bottom: 4.7vh;
+  left: 6vw;
+  color: #878fa0;
+  font-size: 0.8em;
+}
+.dn-start .skip-start {
+  position: absolute;
+  bottom: 3.5vh;
+  right: 4vw;
+  display: flex;
+  gap: 10px;
+  font: 13px "JetBrains Mono";
+  border: 0;
+  background: transparent;
+  color: #a9b5c8;
+  padding: 10px;
+}
+.skip-start kbd {
+  border: 1px solid #7487a366;
+  padding: 3px 6px;
+  border-radius: 4px;
+}
+.dn-load {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(
+      ellipse at 50% 45%,
+      #102d44 0%,
+      #091327 36%,
+      transparent 68%
+    ),
+    radial-gradient(ellipse at 45% 110%, #271345, transparent 58%), #040818;
+  animation: dn-reveal 0.38s ease-out;
+}
+.load-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(#6caae319 1px, transparent 1px),
+    linear-gradient(90deg, #6caae319 1px, transparent 1px);
+  background-size: 50px 50px;
+  mask-image: radial-gradient(ellipse, #0000 18%, #000 85%);
+  animation: dn-grid 5s linear infinite;
+}
+.load-top {
+  position: absolute;
+  top: 5vh;
+  left: 5vw;
+  right: 5vw;
+  gap: 12px;
+  letter-spacing: 0.18em;
+  font-size: 12px;
+  color: #99aac5;
+}
+.load-top span {
+  color: var(--accent);
+}
+.load-core {
+  position: relative;
+  text-align: center;
+  width: min(440px, 65vw);
+  animation: dn-reveal 0.48s ease-out;
+}
+.load-seal {
+  width: min(31vh, 250px);
+  color: var(--accent);
+  filter: drop-shadow(0 0 16px #36ffda36);
+}
+.load-orbit {
+  animation: dn-rotate 3s linear infinite reverse;
+}
+.load-symbol {
+  animation: dn-emblem 0.65s cubic-bezier(0.21, 0.85, 0.39, 1.2) both;
+}
+.load-word {
+  margin-top: 2vh;
+  letter-spacing: 0.08em;
+  font: 900 clamp(28px, 5vh, 46px) Orbitron;
+  color: #f4faff;
+  text-shadow: 0 0 28px #5fefff35;
+}
+.load-word span,
+.load-status b {
+  color: var(--accent);
+}
+.load-user {
+  font-size: 13px;
+  letter-spacing: 0.22em;
+  margin-top: 12px;
+  color: #a2b3d5;
+}
+.load-meter {
+  margin: 5vh auto 12px;
+  width: 90%;
+  background: #21344e;
+  height: 4px;
+  mask-image: repeating-linear-gradient(
+    90deg,
+    black 0 9px,
+    transparent 9px 12px
+  );
+}
+.load-meter div {
+  background: linear-gradient(90deg, #9187ff, #6ff6ff, var(--accent));
+  height: 100%;
+}
+.load-status {
+  margin: auto;
+  justify-content: space-between;
+  width: 90%;
+  font-size: 14px;
+}
+@keyframes dn-grid {
+  to {
+    background-position: 0 50px;
+  }
+}
+@keyframes dn-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes dn-emblem {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+}
+@keyframes dn-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
