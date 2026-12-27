@@ -1,0 +1,187 @@
+.shell .tour-note,
+.shell .tour-store,
+.shell .guide {
+  font:
+    15px/1.5 "Segoe UI",
+    sans-serif;
+  color: #e5edf9;
+}
+.shell .tour-note {
+  position: absolute;
+  z-index: 3;
+  top: 44%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(410px, calc(100% - 34px));
+  max-height: 88%;
+  overflow: auto;
+  background: linear-gradient(130deg, #14253b, #0d1627 75%);
+  border: 1px solid #48657b;
+  box-shadow: 0 16px 55px #02051088;
+  border-radius: 12px;
+  padding: 24px;
+  user-select: none;
+}
+.tour-note strong,
+.tour-note > div,
+.tour-order,
+.shell .guide {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.tour-note strong {
+  color: var(--accent);
+  font: 13px Orbitron;
+  letter-spacing: 1.4px;
+}
+.tour-note h2,
+.tour-store h2 {
+  font: 600 24px/1.2 "Segoe UI";
+  margin: 16px 0 10px;
+}
+.tour-note p {
+  font: 15px/1.5 "Segoe UI";
+  color: #c3d2e7;
+  margin: 0 0 20px;
+}
+.tour-wall {
+  margin: 0 0 20px;
+}
+.tour-wall img {
+  width: 84px;
+  border-radius: 5px;
+}
+.shell .tour-note button,
+.shell .tour-store button,
+.shell .guide button {
+  font: 600 14px "Segoe UI";
+  letter-spacing: 0;
+}
+.shell .guide {
+  padding: 10px 14px;
+  background: #102839;
+  border-left: 3px solid var(--accent);
+  border-radius: 4px;
+  margin-bottom: 12px;
+}
+.guide > svg {
+  color: var(--accent);
+}
+.guide > span {
+  flex: 1;
+  min-width: 160px;
+}
+.shell .guide > button {
+  padding: 6px 10px;
+  background: transparent;
+  color: #bfd0e6;
+}
+.shell .shortcut[data-tour="true"],
+.shell .game .grid button.tour-node {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+  background: #1a3b47;
+  animation: tour-light 1.5s ease-in-out infinite alternate;
+}
+@keyframes tour-light {
+  to {
+    box-shadow:
+      0 0 18px #65ffcc77,
+      inset 0 0 12px #65ffcc25;
+  }
+}
+.shell .tour-store {
+  max-width: 950px;
+  margin: auto;
+  padding-block: 12px;
+}
+.tour-store h2 {
+  margin: 26px 0 18px;
+}
+.tour-games {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.shell .tour-games button {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  padding: 12px;
+  gap: 12px;
+  text-align: left;
+  background: #142236;
+  color: #eaf3ff;
+  border: 1px solid #324761;
+}
+.shell .tour-games button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: #14343b;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.tour-games button > svg {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  background: var(--accent);
+  color: #082129;
+  border-radius: 50%;
+  padding: 3px;
+}
+.tour-games button small {
+  display: block;
+  color: #a6bad3;
+  font: 14px "Segoe UI";
+  margin-top: 5px;
+}
+.tour-games button b {
+  font: 600 18px "Segoe UI";
+}
+.tour-order {
+  position: sticky;
+  bottom: 0;
+  background: #0b1528;
+  justify-content: space-between;
+  padding: 14px;
+  margin-top: 16px;
+  border-radius: 8px;
+}
+@container (max-width:680px) {
+  .tour-games {
+    grid-template-columns: 1fr;
+  }
+  .shell .tour-games button {
+    grid-template-columns: 64px 1fr;
+  }
+  .tour-games button b {
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell .shortcut[data-tour="true"] {
+    animation: none;
+  }
+}
+
+.shell .game .tools .guide {
+  margin: 12px 0;
+  padding: 10px;
+  font-size: 14px;
+  gap: 6px;
+}
+.shell .game .tools .guide span {
+  min-width: 100%;
+}
+.shell .game .tools .guide button {
+  padding: 4px 0;
+}
+.shell .game .grid.g5 button.tour-node {
+  outline: 3px solid #ffdb68;
+  outline-offset: -4px;
+}
+.tour-games .mx-art {
+  width: min(100%, 32cqh);
+  justify-self: center;
+}

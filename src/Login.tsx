@@ -1,3 +1,4 @@
+import { FactionChoice } from "./FactionPanel";
 import React, { useEffect, useState } from "react";
 import {
   Terminal,
@@ -14,11 +15,12 @@ import { backgrounds } from "./wallpapers";
 export function Login({
   enter,
 }: {
-  enter: (login: string, create: boolean) => Promise<void>;
+  enter: (login: string, create: boolean, faction: number) => Promise<void>;
 }) {
   const [profiles, list] = useState<string[] | null>(null),
     [login, select] = useState("operator"),
     [create, mode] = useState(false),
+    [faction, pick] = useState(0),
     [draft, type] = useState(""),
     [error, fail] = useState(""),
     [step, set] = useState(-1),
@@ -76,7 +78,7 @@ export function Login({
     set(id.length + 10);
     await delay(reduced ? 80 : 340);
     try {
-      await enter(id, create || !profiles.length);
+      await enter(id, create || !profiles.length, faction);
     } catch (e) {
       fail(e instanceof Error ? e.message : String(e));
       set(-1);
@@ -131,6 +133,9 @@ export function Login({
               )}
             </select>
           </div>
+        )}
+        {profiles && !busy && (create || profiles.length === 0) && (
+          <FactionChoice value={faction} onChange={pick} />
         )}
         <div className="boot-lines" aria-hidden="true">
           <div className={busy && step <= id.length ? "typing" : ""}>

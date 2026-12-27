@@ -442,10 +442,12 @@ dependencies = [
 
 [[package]]
 name = "darknet"
-version = "2.1.0"
+version = "2.3.0"
 dependencies = [
+ "reqwest",
  "rfd",
  "rusqlite",
+ "sha2",
  "tauri",
  "tauri-build",
 ]

@@ -1,6 +1,6 @@
 {
   "productName": "Darknet",
-  "version": "2.1.0",
+  "version": "2.3.0",
   "identifier": "local.darknet.arcade",
   "build": {
     "frontendDist": "../dist",
@@ -18,7 +18,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'"
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; media-src http:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'"
     }
   },
   "bundle": {

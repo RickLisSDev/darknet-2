@@ -64,6 +64,8 @@ export function Board({
   blocked,
   picture,
   setPic,
+  guiding,
+  firstMove,
 }: any) {
   let { id, a, n, sel, status } = g;
   let [run, setRun] = useState(false),
@@ -318,6 +320,24 @@ export function Board({
   }
   let url = picture || art[g.scene || 0],
     ray = id === 11 ? beam(g) : [];
+  let guideNode = -1;
+  if (id === 5 && guiding && !g.moves) {
+    // Prefer a turn that immediately powers another node.
+    const candidates = range(a.length).filter(
+      (i) => a[i] !== g.ans?.[i] && rot(a[i]) !== a[i],
+    );
+    guideNode =
+      candidates.find((i) => {
+        const trial = a.slice();
+        trial[i] = rot(a[i]);
+        return connected(trial, n).length > g.live.length;
+      }) ??
+      candidates.find(
+        (i) => g.live.includes(i) || near(i, n).some((j) => g.live.includes(j)),
+      ) ??
+      candidates[0] ??
+      -1;
+  }
   function cell(v: any, i: number) {
     let label: any = "",
       style: any = {},
@@ -441,6 +461,7 @@ export function Board({
       cl += " block";
     if (id === 4 && label === "?") cl += " reverse";
     if (id === 3 && a[i] !== 1) cl += " closed";
+    if (i === guideNode) cl += " tour-node";
     if (id === 5 && g.live.includes(i)) cl += " powered";
 
     return (
@@ -522,10 +543,14 @@ export function Board({
         <b>
           {time(g.sec)}　/　{g.moves} ходов
         </b>
-        <p>
-          {id === 7 && g.stage ? "Финал партии. " : ""}
-          {tips[id]}
-        </p>
+        {guiding && !g.moves ? (
+          firstMove
+        ) : (
+          <p>
+            {id === 7 && g.stage ? "Финал партии. " : ""}
+            {tips[id]}
+          </p>
+        )}
         {[7, 8, 9].includes(id) && (
           <progress
             value={id === 7 ? Math.max(...a) : g.score}

@@ -1,3 +1,5 @@
+import { MessagesSquare } from "lucide-react";
+import { DesktopTour } from "./Tour";
 import { owns } from "./appearance";
 import { Preferences, Tiles, Calendar } from "./Workbench";
 import {
@@ -73,7 +75,7 @@ export const wm = {
     );
   },
   get game() {
-    return this.active >= 20 ? this.active - 20 : -1;
+    return this.active >= 20 && this.active < 37 ? this.active - 20 : -1;
   },
   open(key: number, lookTab?: number) {
     let f = this.frames.find((w) => w.key === key);
@@ -103,7 +105,7 @@ export const wm = {
       };
       this.frames.push(f);
     }
-    if (key === 12 && lookTab !== undefined) f.lookTab = lookTab;
+    if ((key === 12 || key === 6) && lookTab !== undefined) f.lookTab = lookTab;
     f.space = this.space;
     f.z = ++serial;
     f.min = false;
@@ -424,19 +426,21 @@ export function Desktop({
   const unread = d.alerts.filter((a: any) => !a.read).length,
     inbox = letters.slice(0, stage + 1),
     newMail = inbox.filter((_, i) => !d.read.includes(i)).length;
-  const title = (k: number) => (k >= 20 ? names[k - 20] : titles[k]),
-    icon = (k: number) => (k >= 20 ? icons[k - 20] : symbols[k]);
+  const title = (k: number) =>
+      k === 37 ? "DARKCHAT" : k >= 20 ? names[k - 20] : titles[k],
+    icon = (k: number) =>
+      k === 37 ? MessagesSquare : k >= 20 ? icons[k - 20] : symbols[k];
   function launch(k: number, lookTab?: number) {
     mark([]);
     pop("");
-    if (k < 20 && k !== 17)
+    if ((k < 20 || k === 37) && k !== 17)
       u.recent = [k, ...u.recent.filter((v: number) => v !== k)].slice(0, 8);
     placeMenu(null);
     toggle(false);
     search("");
     openFolder(0);
     edit("");
-    if (k >= 20) start(k - 20);
+    if (k >= 20 && k < 37) start(k - 20);
     else go(k, lookTab);
   }
   function focus(f: Frame) {
@@ -505,6 +509,7 @@ export function Desktop({
   const display = (id: number) =>
     group(id)?.name ?? layout.names[id] ?? title(target(id));
   const available: number[] = [
+    37,
     ...titles.map((_, i) => i).filter((i) => i !== 17),
     ...p.library.map((i: number) => i + 20),
   ];
@@ -909,6 +914,11 @@ export function Desktop({
               <button
                 key={k}
                 className={"shortcut" + (many.includes(k) ? " picked" : "")}
+                data-tour={
+                  (p.tour === "library" && k === 1) ||
+                  (p.tour === "shop" && k === 14) ||
+                  undefined
+                }
                 data-app={k}
                 style={
                   {
@@ -993,6 +1003,13 @@ export function Desktop({
           }}
           frames={openFrames.length}
         />
+        {active < 0 &&
+          !locked &&
+          !menu &&
+          !popup &&
+          !context &&
+          !mode &&
+          !current && <DesktopTour {...{ p, launch, start, update, names }} />}
         {wm.frames.map((f) => {
           let k = f.key,
             Icon = icon(k),
@@ -1330,18 +1347,19 @@ export function Desktop({
               {groups.length > 0 && (
                 <button onClick={() => show("move")}>Переместить</button>
               )}
-              {!group(selected) && target(selected) < 20 && (
-                <button
-                  onClick={() => {
-                    pin(target(selected));
-                    placeMenu(null);
-                  }}
-                >
-                  {pins.includes(target(selected))
-                    ? "Открепить"
-                    : "На панель задач"}
-                </button>
-              )}
+              {!group(selected) &&
+                (target(selected) < 20 || target(selected) === 37) && (
+                  <button
+                    onClick={() => {
+                      pin(target(selected));
+                      placeMenu(null);
+                    }}
+                  >
+                    {pins.includes(target(selected))
+                      ? "Открепить"
+                      : "На панель задач"}
+                  </button>
+                )}
               <button onClick={() => moveMany(many, -1)}>
                 {many.length > 1
                   ? "Убрать выбранные (" + many.length + ")"
@@ -1470,18 +1488,23 @@ export function Desktop({
                 : "Пока здесь пусто"}
           </small>
           {(query || recent === "Все"
-            ? titles.map((_, i) => i)
+            ? [37, ...titles.map((_, i) => i)]
             : recent === "Избранное"
               ? pins
               : (u.recent as number[])
           )
-            .map((i: number) => [titles[i], i] as const)
+            .map((i: number) => [title(i), i] as const)
 
             .filter(
               ([v, i]) =>
                 i !== 17 &&
                 (
                   v +
+                  (i === 37
+                    ? " чат арена дуэли друзья сообщения"
+                    : i === 6
+                      ? " группировка фракция чат рекорды"
+                      : "") +
                   (i === 12
                     ? " обои темы виджеты аватар фон оформление курсор панель задач"
                     : "")
@@ -1504,17 +1527,19 @@ export function Desktop({
                   onClick={() =>
                     launch(
                       i,
-                      i === 12
-                        ? /обои|фон/i.test(query)
-                          ? 1
-                          : /проф|аватар/i.test(query)
-                            ? 2
-                            : /курсор|панель/i.test(query)
-                              ? 3
-                              : /виджет/i.test(query)
-                                ? 4
-                                : 0
-                        : undefined,
+                      i === 6
+                        ? Number(/груп|фрак|чат|рекорд/i.test(query))
+                        : i === 12
+                          ? /обои|фон/i.test(query)
+                            ? 1
+                            : /проф|аватар/i.test(query)
+                              ? 2
+                              : /курсор|панель/i.test(query)
+                                ? 3
+                                : /виджет/i.test(query)
+                                  ? 4
+                                  : 0
+                          : undefined,
                     )
                   }
                 >
@@ -1526,7 +1551,8 @@ export function Desktop({
             })}
         </div>
       )}
-      {!p.quiet &&
+      {(!p.tour || ["skipped", "done"].includes(p.tour)) &&
+        !p.quiet &&
         !locked &&
         !menu &&
         active < 0 &&
@@ -1595,6 +1621,8 @@ export function Desktop({
                 Майнинг · {p.rig.running ? "вкл" : "выкл"}
               </button>
               <button onClick={() => launch(12)}>Персонализация</button>
+              <button onClick={() => launch(6, 1)}>Группировка</button>
+              <button onClick={() => launch(37)}>DARKCHAT</button>
               <button onClick={() => launch(7)}>Все настройки</button>
             </>
           )}

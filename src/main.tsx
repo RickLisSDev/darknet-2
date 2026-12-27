@@ -1,3 +1,9 @@
+import { setPeriod } from "./economy";
+import { eventTitle } from "./DarkChat";
+import { upload } from "./Vault";
+import { available } from "./FactionPanel";
+import { FactionPanel, syncFaction } from "./FactionPanel";
+import { FirstGame, FirstMove, Guide, guided, step, skip } from "./Tour";
 import { stageGame } from "./stages";
 import { LevelPicker } from "./LevelPicker";
 import "./arcade.css";
@@ -287,6 +293,7 @@ const gamePrice = (id: number) =>
   [120, 160, 200][id % 3] * (p.rig.levels.broker ? 0.75 : 1);
 function update(id = wm.game) {
   if (!account || switching) return;
+  const balanceBefore = p.credits;
   let g = p.games[id];
   if (g?.status && !g.done) {
     let previous = chapter(p),
@@ -297,6 +304,10 @@ function update(id = wm.game) {
       win = g.status > 0;
     s.score = Math.max(s.score, g.score);
     if (win) {
+      if (p.tour === "play" && p.tourGame === id) {
+        step(p, "reward");
+        p.tourWinner = id;
+      }
       s.wins++;
       if (g.stage) {
         const done = (p.cleared[id] ??= []);
@@ -364,6 +375,8 @@ function update(id = wm.game) {
     );
     if (level() > oldLevel) notify(p, "Новый уровень " + level(), 6);
     if (chapter(p) > previous) notify(p, "Новое письмо · сектор пройден", 9);
+    if (win && p.faction != null)
+      void pulse({ type: "win", game: id, clean: !g.hints });
     p.history.unshift({ id, date: day(), win, sec: g.sec });
     p.history.length = Math.min(100, p.history.length);
   }
@@ -375,11 +388,26 @@ function update(id = wm.game) {
     p.credits += reward;
     notify(p, "Достижение «" + name + "» · +" + reward + " DC", 4);
   }
+  if (
+    p.tour === "reward" &&
+    id === p.tourWinner &&
+    g?.status > 0 &&
+    p.credits > balanceBefore
+  )
+    g.tourIncome = p.credits - balanceBefore;
   save();
   render();
 }
 let panic = false;
 function go(k: number, lookTab?: number) {
+  if (p.tour === "welcome") step(p, "skipped");
+  if (guided(p)) {
+    if (k === 14 && p.starter && p.tour !== "play") step(p, "shop");
+    if (k >= 20 && p.library.includes(k - 20)) {
+      step(p, "play");
+      p.tourGame = k - 20;
+    }
+  }
   wm.open(k, lookTab);
   binding = -1;
   confirming = "";
@@ -392,6 +420,8 @@ function start(i: number, l?: number, config?: any) {
     go(14);
     return;
   }
+  if (p.tour === "reward") step(p, "done");
+  if (p.tour === "shop" && !p.starter) wm.close(14);
   p.last = i;
   if (
     !p.games[i] ||
@@ -481,6 +511,24 @@ function App() {
     daily = p.daily[day()] || [],
     ach = badges();
   function contents(page: number, menu: boolean) {
+    if (page === 37) {
+      const current = p;
+      return (
+        <FactionPanel
+          messenger
+          {...{
+            p,
+            login: account,
+            update,
+            names,
+            active: wm.active === 37 && !panic,
+            receive: (d: any, h: string) => {
+              if (current === p) receive(d, h);
+            },
+          }}
+        />
+      );
+    }
     let id = page - 20,
       g = p.games[id];
     if (g) {
@@ -502,6 +550,11 @@ function App() {
               Назад
             </button>
             <h2>{names[id]}</h2>
+            {p.tour === "play" &&
+              p.tourGame === id &&
+              (g.moves > 0 || g.done) && (
+                <button onClick={() => skip(p, update)}>Завершить тур</button>
+              )}
             <LevelPicker
               key={g.uid}
               g={g}
@@ -552,6 +605,9 @@ function App() {
               </select>
             )}
           </div>
+          {(id === 0 || id === 2 || id >= 15) && (
+            <FirstMove {...{ g, p, update }} />
+          )}
           {id <= 2 && (
             <Options
               key={g.uid}
@@ -600,6 +656,22 @@ function App() {
               ) : (
                 id === 10 && <p>Код {g.ans}</p>
               )}
+              {p.tour === "reward" && p.tourWinner === id && (
+                <>
+                  <p>
+                    Всего за победу и достижения +{g.tourIncome ?? g.reward} DC
+                    · Баланс {p.credits} DC
+                  </p>
+                  <button
+                    onClick={() => {
+                      wm.hide();
+                      update();
+                    }}
+                  >
+                    На рабочий стол
+                  </button>
+                </>
+              )}{" "}
               <button className="primary" onClick={() => start(id, g.l)}>
                 Ещё раз
               </button>
@@ -634,6 +706,8 @@ function App() {
                 render();
               }}
               keys={p.keys}
+              firstMove={<FirstMove {...{ g, p, update }} />}
+              guiding={p.tour === "play" && p.tourGame === id}
               blocked={panic || menu || !!confirming || wm.game !== id}
               picture={g.diskPicture ?? p.pic}
               setPic={(v: string) => {
@@ -655,6 +729,10 @@ function App() {
       );
     if (page === 16) return <Miner {...{ p, update, go }} />;
     if (page === 19) return <Doc {...{ p, go }} />;
+    if (page === 14 && p.tour === "shop" && p.starter)
+      return (
+        <FirstGame {...{ p, names, desc, gamePrice, start, update, Art }} />
+      );
     if (page === 14 || page === 17)
       return (
         <Market
@@ -721,6 +799,19 @@ function App() {
               </button>
             )}
           </div>
+          {page === 1 && guided(p) && (
+            <Guide {...{ p, update }}>
+              {p.tour === "play" && p.library.includes(p.tourGame) ? (
+                <button onClick={() => start(p.tourGame)}>
+                  Продолжить · {names[p.tourGame]}
+                </button>
+              ) : p.starter ? (
+                "Выберите первую игру в магазине. За победы вы заработаете монеты DC."
+              ) : (
+                "Откройте любую установленную игру. За победы вы заработаете монеты DC."
+              )}
+            </Guide>
+          )}
           <div className="cards">
             {(page
               ? p.library
@@ -731,7 +822,7 @@ function App() {
               <Card key={i} i={i} />
             ))}
           </div>
-          {!p.library.length && (
+          {!p.library.length && !guided(p) && (
             <p>
               Библиотека пуста. Выберите первую игру в магазине или установите
               игру с дискеты.
@@ -744,7 +835,9 @@ function App() {
               go(14);
             }}
           >
-            МАГАЗИН
+            {guided(p) && p.starter
+              ? "Выбрать первую игру бесплатно"
+              : "МАГАЗИН"}
           </button>
         </>
       );
@@ -888,33 +981,77 @@ function App() {
           </div>
         </>
       );
-    if (page === 6)
+    if (page === 6) {
+      const profile = wm.frames.find((f) => f.key === 6)!;
+      const team = profile.lookTab === 1,
+        profileLogin = account;
       return (
-        <div className="panel">
-          <h2>
-            {rank} / {p.xp} XP
-          </h2>
-          <label>
-            Позывной{" "}
-            <input
-              value={p.name}
-              maxLength={16}
-              onChange={(e) => {
-                p.name = e.target.value;
-                update();
-              }}
-            />
-          </label>
-          <h3>Аватар</h3>
-          <div style={{ width: 110 }}>
-            <Art pic={27 + p.avatar} />
+        <>
+          <div className="f-tabs">
+            <button aria-pressed={!team} onClick={() => go(6, 0)}>
+              Профиль
+            </button>
+            <button aria-pressed={team} onClick={() => go(6, 1)}>
+              Группировка
+            </button>
           </div>
-          <button onClick={() => go(12, 2)}>Персонализация</button>
-        </div>
+          {team ? (
+            <FactionPanel
+              p={p}
+              login={account}
+              update={update}
+              names={names}
+              receive={(d: any, h: string) => {
+                if (account === profileLogin) receive(d, h);
+              }}
+              apply={(value: any) => {
+                wm.frames = [];
+                wm.space = 0;
+                p = restore(value);
+                void pulse();
+                save();
+                go(0);
+              }}
+              active={wm.active === 6 && !panic}
+            />
+          ) : (
+            <div className="panel">
+              <h2>
+                {rank} / {p.xp} XP
+              </h2>
+              <label>
+                Позывной{" "}
+                <input
+                  value={p.name}
+                  maxLength={16}
+                  onChange={(e) => {
+                    p.name = e.target.value;
+                    update();
+                  }}
+                />
+              </label>
+              <h3>Аватар</h3>
+              <div style={{ width: 110 }}>
+                <Art pic={27 + p.avatar} />
+              </div>
+              <button onClick={() => go(12, 2)}>Персонализация</button>
+            </div>
+          )}{" "}
+        </>
       );
+    }
     return (
       <div className="panel settings system-settings">
         <h2>Система</h2>
+        <button
+          onClick={() => {
+            step(p, "library");
+            wm.hide();
+            update();
+          }}
+        >
+          Знакомство с системой
+        </button>{" "}
         <button onClick={() => go(12, 0)}>Персонализация</button>
         {["volume", "scale"].map((k, i) => (
           <label key={k}>
@@ -1095,6 +1232,7 @@ function App() {
                   } else {
                     wm.frames = [];
                     wm.space = 0;
+                    const membership = p.faction;
                     p =
                       confirming === "reset"
                         ? {
@@ -1106,7 +1244,13 @@ function App() {
                             },
                           }
                         : restore(pending);
-                    greet(p, clock.getHours());
+                    p.faction = membership;
+                    if (
+                      !guided(p) &&
+                      p.tour !== "welcome" &&
+                      p.tour !== "reward"
+                    )
+                      greet(p, clock.getHours());
                     p.desk ??= desktopState();
                     go(0);
                   }
@@ -1139,7 +1283,8 @@ const reducedMotion = () =>
 let startup: "bios" | "os" | null = reducedMotion() ? null : "bios";
 function finishStartup() {
   if (startup === "os") {
-    greet(p, clock.getHours());
+    if (!guided(p) && p.tour !== "welcome" && p.tour !== "reward")
+      greet(p, clock.getHours());
     save();
   }
   startup = null;
@@ -1201,13 +1346,20 @@ function restore(data: any) {
 function freshStats() {
   return { wins: 0, loss: 0, best: 0, sec: 0, score: 0 };
 }
-async function enter(login: string, create: boolean) {
+async function enter(login: string, create: boolean, faction: number) {
   if (switching) throw Error("Подождите завершения выхода");
   const raw = isTauri()
     ? await invoke<string>("sign_in", { login, create })
     : await browserSignIn(login, create);
   try {
-    p = restore(JSON.parse(raw));
+    const data = JSON.parse(raw);
+    p = restore(data);
+    if (Object.keys(data).length === 0) {
+      p.faction = faction;
+      step(p, "welcome");
+      p.desk.layout = { apps: [1, 14, 18, 12], groups: [], names: {} };
+      p.desk.ui.tiles = p.desk.ui.tiles.filter((t: any) => t.id === 0);
+    }
   } catch (e) {
     if (isTauri()) await invoke("sign_out");
     throw Error("Не удалось прочитать профиль");
@@ -1217,10 +1369,12 @@ async function enter(login: string, create: boolean) {
   } catch {}
 
   account = login;
+  if (p.faction != null) void pulse();
   storeTarget = -1;
   if (p.name === "Operator") p.name = login.slice(0, 16);
   if (p.fx && !reducedMotion()) startup = "os";
-  else greet(p, clock.getHours());
+  else if (!guided(p) && p.tour !== "welcome" && p.tour !== "reward")
+    greet(p, clock.getHours());
   if (clock.getHours() < 6) p.night = true;
   update();
 }
@@ -1261,7 +1415,67 @@ function toggleCad() {
       .catch(() => {});
   render();
 }
+function receive(d: any, host: string) {
+  if (
+    !account ||
+    switching ||
+    host !== (localStorage.getItem("darknet.factionServer") || "")
+  )
+    return;
+  const id = host + "/" + d.me;
+  const paid = (p.contractPaid ??= {});
+  let changed = false;
+  if (d.rewards > (paid[id] || 0)) {
+    const sum = d.rewards - (paid[id] || 0);
+    p.credits += sum;
+    paid[id] = d.rewards;
+    notify(p, "Контракты · +" + sum + " DC", 6);
+    changed = true;
+  }
+  setPeriod(p.rig, d.event, d.now);
+  if (d.event && p.eventSeen !== d.event.end) {
+    p.eventSeen = d.event.end;
+    notify(p, eventTitle(d.event), 6);
+    changed = true;
+  }
+  const release = available(d);
+  if (release && p.lastRelease !== release.version) {
+    p.lastRelease = release.version;
+    notify(
+      p,
+      "Доступна версия " + release.version + " · Группировка → Подключение",
+      6,
+    );
+    changed = true;
+  }
+  if (d.news?.length && p.lastNews !== id + d.news[0]) {
+    p.lastNews = id + d.news[0];
+    notify(p, d.news[0], /DARKCHAT|Личное сообщение/.test(d.news[0]) ? 37 : 6);
+    changed = true;
+  }
+  if (changed) {
+    save();
+    render();
+  }
+}
+async function pulse(action?: any) {
+  const profile = p,
+    host = localStorage.getItem("darknet.factionServer") || "";
+  try {
+    const d = await syncFaction(profile, account, action, host);
+    if (profile === p) receive(d, host);
+  } catch {}
+}
 function boot() {
+  setInterval(() => {
+    if (account && !switching && p.faction != null) void pulse();
+  }, 10000);
+  setInterval(() => {
+    if (account && !switching && p.faction != null)
+      void upload(p, account).catch((e) => {
+        notify(p, "Серверная копия · " + String(e), 6);
+      });
+  }, 60000);
   window.addEventListener(
     "keydown",
     (e) => {

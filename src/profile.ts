@@ -14,6 +14,14 @@ export function validate(v: any) {
     v.panicKey === undefined ||
       (typeof v.panicKey === "string" && !!v.panicKey),
   );
+  if (v.contractPaid !== undefined)
+    check(
+      v.contractPaid !== null &&
+        typeof v.contractPaid === "object" &&
+        !Array.isArray(v.contractPaid) &&
+        integers(Object.values(v.contractPaid), 1e10),
+    );
+  check(v.faction === undefined || integers([v.faction], 3));
   check(v.version === 2 && typeof v.name === "string" && v.name.length <= 16);
   check(
     integers([v.last], GAME_COUNT) &&
@@ -201,7 +209,10 @@ export function validate(v: any) {
       check(
         [u.pinned, u.recent].every(
           (a) =>
-            integers(a, 20) && !a.includes(17) && new Set(a).size === a.length,
+            integers(a, 38) &&
+            a.every((i: number) => i < 20 || i === 37) &&
+            !a.includes(17) &&
+            new Set(a).size === a.length,
         ) &&
           Array.isArray(u.log) &&
           u.log.every(
@@ -282,8 +293,10 @@ export function validate(v: any) {
           ids.every((id) => {
             const k = id < 200 ? id : alias[id];
             return (
-              integers([k], 37) &&
-              (k < 20 ? k !== 17 : k >= 20 && v.library?.includes(k - 20))
+              integers([k], 38) &&
+              (k === 37 || k < 20
+                ? k !== 17
+                : k >= 20 && v.library?.includes(k - 20))
             );
           }),
       );
@@ -307,7 +320,7 @@ export function validate(v: any) {
           (a: any) =>
             typeof a.msg === "string" &&
             typeof a.stamp === "string" &&
-            integers([a.target], 16),
+            (a.target === 37 || integers([a.target], 16)),
         ),
     );
   }

@@ -1,0 +1,265 @@
+.f-pick {
+  margin: 18px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  border: 0;
+}
+.f-pick legend {
+  font: 14px "Segoe UI";
+  margin: 0 0 8px;
+  color: #c2d1e8;
+}
+.shell .f-pick button,
+.login-screen .f-pick button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  font: 14px "Segoe UI";
+  height: 72px;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid #ffffff24;
+  background: #080e1a;
+}
+.f-pick button[aria-pressed="true"] {
+  border-color: currentColor !important;
+  background: color-mix(in srgb, currentColor 13%, #0b1425) !important;
+}
+.f-pick small {
+  grid-column: 1/-1;
+  color: #abbed5;
+  font: 13px "Segoe UI";
+}
+.login-screen:has(.f-pick) {
+  padding-block: 12px;
+}
+.login-screen .access:has(.f-pick) {
+  padding: 24px 30px;
+}
+.access:has(.f-pick) h1 {
+  margin-top: 14px;
+  font-size: 26px;
+}
+.access:has(.f-pick) .boot-lines {
+  display: none;
+}
+.guild {
+  font: 15px/1.5 "Segoe UI";
+  width: min(1060px, 100%);
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+  --guild: var(--accent);
+}
+.guild.join {
+  max-width: 480px;
+  margin: 6vh auto;
+}
+.guild.join .primary {
+  margin-top: 25px;
+}
+.f-tabs,
+.f-header,
+.guild form,
+.f-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.f-tabs {
+  border-bottom: 1px solid #ffffff1a;
+  gap: 3px;
+  margin-bottom: 16px;
+}
+.shell .f-tabs button {
+  font: 600 14px "Segoe UI";
+  border: none;
+  border-radius: 0;
+  padding: 10px 14px;
+  background: none;
+  color: #b6c6d9;
+}
+.shell .f-tabs button[aria-pressed="true"] {
+  color: var(--guild, var(--accent));
+  box-shadow: inset 0 -2px currentColor;
+}
+.shell .f-tabs button:hover {
+  background: #ffffff0b;
+}
+.f-header {
+  padding: 18px 20px;
+  gap: 16px 28px;
+  border-radius: 8px;
+  margin-bottom: 14px;
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--guild) 17%, #0a1422),
+    #101a2d
+  );
+  border: 1px solid #ffffff17;
+}
+.f-header > svg,
+.guild h2 {
+  color: var(--guild);
+}
+.guild h2 {
+  margin: 0;
+  font: 600 25px "Segoe UI";
+}
+.f-header div:first-of-type,
+.f-item div,
+.guild form input {
+  flex: 1;
+  min-width: 145px;
+}
+.f-header b,
+.f-item small {
+  display: block;
+}
+.guild small,
+.guild p {
+  color: #acbfd5;
+  font: 14px/1.5 "Segoe UI";
+}
+.guild h3 {
+  margin: 22px 0 6px;
+  font: 600 19px "Segoe UI";
+}
+.guild th,
+.guild td {
+  padding: 11px 6px;
+  text-align: left;
+  border-bottom: 1px solid #ffffff12;
+  font: 14px "Segoe UI";
+}
+.guild th {
+  color: #adbed6;
+}
+.f-item,
+.f-feed > div {
+  padding: 12px 0;
+  border-bottom: 1px solid #ffffff16;
+}
+.f-feed {
+  height: clamp(150px, 100cqh - 380px, 590px);
+  overflow: auto;
+  background: #080f1c;
+  padding: 0 16px;
+  margin-bottom: 10px;
+  border-radius: 6px;
+  user-select: text;
+}
+.f-feed small {
+  font-size: 12px;
+  margin-left: 10px;
+}
+.guild form input {
+  cursor: text;
+}
+.guild [role="alert"] {
+  color: #ffb48e;
+}
+@container (max-width:720px) {
+  .shell .f-tabs button {
+    padding: 8px;
+  }
+  .f-header {
+    padding: 12px;
+    gap: 12px;
+  }
+  .guild td,
+  .guild th {
+    font-size: 12px;
+    padding: 8px 3px;
+  }
+}
+
+.f-header progress {
+  display: block;
+  width: 100%;
+  height: 4px;
+  margin-top: 8px;
+  accent-color: var(--guild);
+}
+.login-screen .f-pick {
+  margin-bottom: 14px;
+}
+
+.guild .ops article {
+  padding: 16px;
+  background: #0d1929;
+  border: 1px solid #ffffff1a;
+  border-radius: 8px;
+  min-width: 0;
+  margin: 6px 0;
+}
+.guild .ops.grid,
+.guild .people {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 10px;
+}
+.guild .ops progress {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  accent-color: var(--guild);
+}
+.guild .ops button,
+.guild .ops input {
+  margin: 5px 5px 5px 0;
+  max-width: 100%;
+}
+.guild .people {
+  grid-template-columns: minmax(155px, 28%) 1fr;
+}
+.guild .people article:first-child button {
+  width: 100%;
+  text-align: left;
+}
+.guild .people button[aria-pressed="true"] {
+  color: var(--guild);
+  border-color: currentColor;
+}
+.guild .portrait {
+  width: 78px;
+  height: 78px;
+  border: 3px solid;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.guild .portrait > * {
+  width: 100%;
+  height: 100%;
+}
+.guild .districts {
+  background: #081020;
+  max-height: 350px;
+  width: 100%;
+  margin-top: 10px;
+}
+.guild .districts g {
+  cursor: pointer;
+}
+.guild .districts g:hover polygon {
+  stroke: white;
+}
+.guild .districts text {
+  text-anchor: middle;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: #0a1322;
+  stroke-width: 3px;
+}
+.guild code {
+  user-select: text;
+  display: block;
+}
+@media (max-width: 680px) {
+  .guild .people {
+    grid-template-columns: 1fr;
+  }
+}

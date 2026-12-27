@@ -5,3 +5,13 @@ src-tauri/gen/
 *.log
 /DARKNET 2.0.exe
 /click.dat
+
+/factions.sqlite*
+/faction-server.zip
+/DARKNET 2.0 - *.exe
+
+/backups/
+/music/
+/DARKNET-*.exe
+/darknet-server-*.zip
+/faction-*.png

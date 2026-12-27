@@ -98,8 +98,26 @@ export function validRig(r: Rig) {
 export function rank(r: Rig, key: Part) {
   return r.levels[key] ?? 0;
 }
+const periods = new WeakMap<object, { kind: number; end: number }>();
+export function setPeriod(rig: object, event: any, now: number) {
+  if (!event) periods.delete(rig);
+  else
+    periods.set(rig, {
+      kind: event.kind,
+      end: Date.now() + Math.min(900000, event.end - now),
+    });
+}
+export function inPeriod(rig: object, kind: number) {
+  const event = periods.get(rig);
+  return event?.kind === kind && Date.now() < event.end;
+}
 export function rate(r: Rig) {
-  return (1 + rank(r, "chip")) * (r.boost ? 2 : 1) * (1 + rank(r, "ghost"));
+  return (
+    (inPeriod(r, 4) ? 3 : 1) *
+    (1 + rank(r, "chip")) *
+    (r.boost ? 2 : 1) *
+    (1 + rank(r, "ghost"))
+  );
 }
 export function power(r: Rig) {
   if (!r.running || r.cooldown) return;

@@ -1,4 +1,4 @@
-import { equipment, parts, rank, Part } from "./economy";
+import { inPeriod, equipment, parts, rank, Part } from "./economy";
 export const finishes = [
   "#00bea4",
   "#ae69ee",
@@ -41,6 +41,7 @@ export const faces = [
   "Регент",
 ];
 export type Product = {
+  secret?: boolean;
   id: string;
   name: string;
   info: string;
@@ -95,6 +96,7 @@ export function catalog(
     max = 1,
   ) {
     all.push({
+      secret,
       id,
       name,
       info,
@@ -222,6 +224,7 @@ export function quote(p: any, items: Product[], promo: boolean, now: Date) {
       cost = 0;
     } else if (i.id === calendar(now).deal) cost = Math.ceil(cost * 0.65);
     else if (bundled.includes(i.id)) cost = Math.ceil(cost * 0.8);
+    if (i.secret && inPeriod(p.rig, 5)) cost = Math.ceil(cost * 0.75);
     if (promo) cost = Math.ceil(cost * 0.9);
     return { id: i.id, name: i.name, level: i.level + 1, cost, base: i.base };
   });

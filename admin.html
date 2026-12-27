@@ -1,0 +1,79 @@
+<!doctype html><meta charset="utf-8" /><title>DARKNET • Управление</title>
+<style>
+  body {
+    margin: 8vh auto;
+    width: min(560px, 90%);
+    background: #09111e;
+    color: #dae6fa;
+    font: 16px/1.6 Segoe UI;
+  }
+  h1,
+  output {
+    color: #65f0cd;
+  }
+  input,
+  button,
+  select {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 6px 0 16px;
+    padding: 12px;
+    background: #18273d;
+    border: 1px solid #334661;
+    color: inherit;
+    font: inherit;
+    border-radius: 6px;
+  }
+  button {
+    cursor: pointer;
+    background: #145551;
+  }
+</style>
+<h1>DARKNET / Сервер</h1>
+<p id="info"></p>
+<label>Событие<input id="eventName" maxlength="100" /></label>
+<label
+  >Доплата в казну за победу (0–50)<input
+    type="number"
+    min="0"
+    max="50"
+    id="extra"
+/></label>
+<label>Трек события из папки music<select id="track"></select></label>
+<button
+  onclick="
+    call({ event: eventName.value, extra: +extra.value, track: track.value })
+  "
+>
+  Сохранить и проверить обновления
+</button>
+<button onclick="call({ backup: true })">Создать резервную копию базы</button
+><output id="result"></output>
+<script>
+  async function call(data) {
+    try {
+      const r = await fetch("/api", {
+        method: data ? "POST" : "GET",
+        headers: { "X-Admin": "ADMIN_TOKEN" },
+        body: JSON.stringify(data),
+      });
+      const v = await r.json();
+      info.textContent =
+        v.players +
+        " игроков · " +
+        v.copies +
+        " сохранений · " +
+        (v.release?.file || "Нет файла обновления");
+      track.replaceChildren(
+        ...["", ...v.tracks].map((t) => new Option(t || "Без музыки", t)),
+      );
+      track.value = v.config.track;
+      eventName.value = v.config.event;
+      extra.value = v.config.extra;
+      result.textContent = data ? "Готово" : "";
+    } catch {
+      result.textContent = "Ошибка. Проверьте поля и журнал сервера.";
+    }
+  }
+  call();
+</script>

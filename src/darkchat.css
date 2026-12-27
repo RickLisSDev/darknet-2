@@ -1,0 +1,156 @@
+.dc {
+  display: grid;
+  grid-template-columns: clamp(145px, 23%, 240px) 1fr;
+  gap: 12px;
+  min-height: 380px;
+  color: #d4e5f7;
+}
+.dc aside,
+.dc section {
+  background: #0b1524;
+  border: 1px solid #25354a;
+  padding: 14px;
+  border-radius: 10px;
+  min-width: 0;
+}
+.dc aside {
+  max-height: 62vh;
+  overflow: auto;
+  padding: 6px;
+}
+.dc aside button {
+  width: 100%;
+  text-align: left;
+  justify-content: space-between;
+  background: none;
+  border: none;
+  padding: 10px;
+}
+.dc button[aria-pressed="true"],
+.dc aside button:hover {
+  background: #183644;
+  color: #79f4db;
+}
+.dc select,
+.dc input {
+  font: inherit;
+  background: #101b2c;
+  color: inherit;
+  padding: 8px;
+  max-width: 100%;
+  border: 1px solid #344760;
+  border-radius: 6px;
+}
+.dc-feed {
+  height: 34vh;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding-right: 10px;
+}
+.dc-feed article {
+  padding: 9px 0;
+  border-top: 1px solid #ffffff12;
+}
+.dc-feed article button {
+  padding: 3px 6px;
+  font-size: 12px;
+  background: none;
+  border: 0;
+  color: #a6bacf;
+}
+.dc-feed article button:hover {
+  background: #223c57;
+}
+.dc-feed blockquote {
+  margin: 5px 0;
+  padding-left: 9px;
+  border-left: 2px solid #4fedcb;
+  color: #99b2cd;
+}
+.dc form {
+  margin: 8px 0;
+}
+.arena-boards {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  margin: 10px auto;
+}
+.arena-boards > div {
+  flex: 1;
+  max-width: 320px;
+}
+.arena-board {
+  display: grid;
+  gap: 4px;
+}
+.arena-board button {
+  aspect-ratio: 1;
+  padding: 0;
+  justify-content: center;
+  min-width: 0;
+  height: auto;
+  color: #bad7ff;
+  background: #17283f;
+  font-size: 17px;
+  border-radius: 5px;
+  opacity: 1;
+}
+.arena-board button.covered {
+  background: #284e71;
+}
+.arena-board button.lit {
+  background: #4fecce;
+  color: #0b4e47;
+  box-shadow:
+    inset 0 0 10px white,
+    0 0 10px #50efbe44;
+}
+.arena-board.tiles button {
+  background-image: url("./panorama.svg");
+  background-size: 400% 400%;
+  color: white;
+  text-shadow: 1px 1px 3px black;
+}
+.arena-board button.picked {
+  outline: 2px solid #5affcb;
+}
+.guild .districts {
+  touch-action: none;
+  border-radius: 9px;
+  background: radial-gradient(ellipse at 60% 100%, #1a2749, #050b16);
+}
+.guild .districts .tower {
+  pointer-events: none;
+}
+.guild .districts g:hover .tower polygon {
+  stroke: none;
+}
+.guild .districts .sign {
+  font-size: 7px;
+  stroke-width: 1px;
+}
+.ops-event {
+  padding: 10px 14px;
+  border-left: 3px solid #ffbd71;
+  background: #322736;
+  color: #ffdcad;
+  margin: 10px 0;
+}
+@media (max-width: 620px) {
+  .dc {
+    display: block;
+  }
+  .dc aside {
+    max-height: 115px;
+    margin-bottom: 8px;
+  }
+  .dc aside button {
+    width: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .districts .traffic {
+    display: none;
+  }
+}
