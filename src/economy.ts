@@ -111,12 +111,14 @@ export function inPeriod(rig: object, kind: number) {
   const event = periods.get(rig);
   return event?.kind === kind && Date.now() < event.end;
 }
+export const modules = new WeakSet<object>();
 export function rate(r: Rig) {
   return (
     (inPeriod(r, 4) ? 3 : 1) *
-    (1 + rank(r, "chip")) *
-    (r.boost ? 2 : 1) *
-    (1 + rank(r, "ghost"))
+      (1 + rank(r, "chip")) *
+      (r.boost ? 2 : 1) *
+      (1 + rank(r, "ghost")) +
+    (modules.has(r) ? 1 : 0)
   );
 }
 export function power(r: Rig) {

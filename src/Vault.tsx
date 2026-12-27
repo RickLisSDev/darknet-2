@@ -31,6 +31,10 @@ async function transfer(host: string, key: string, payload?: any, rev = 0) {
     for (let i = 0; i < out.length; i += 30000)
       data += btoa(String.fromCharCode(...out.subarray(i, i + 30000)));
   }
+  if (data.length > 12000000)
+    throw Error(
+      "Копия слишком большая. Используйте локальный экспорт профиля.",
+    );
   const result = JSON.parse(
     await invoke<string>("faction_request", {
       host,
@@ -73,10 +77,16 @@ export async function upload(p: any, login: string, manual = false) {
     const token = localStorage.getItem(
       "darknet.factionKey." + host + "/" + login,
     );
+    if (!token) throw Error("Дождитесь подключения к серверу");
     const rev = await transfer(host, key, { p, login, token }, old?.rev);
     localStorage.setItem(
       k,
-      JSON.stringify({ key, rev, time: Date.now(), auto: true }),
+      JSON.stringify({
+        key,
+        rev,
+        time: Date.now(),
+        auto: manual || !!read(k)?.auto,
+      }),
     );
   } finally {
     saving.delete(k);
@@ -105,12 +115,27 @@ export function Vault({ host, login, p, apply, release, connected }: any) {
     <div className="ops">
       {release && (
         <article>
-          <h3>Доступна версия {release.version}</h3>
+          <h3>
+            Доступна версия {release.version}{" "}
+            {release.size
+              ? " · " + (release.size / 1048576).toFixed(1) + " МБ"
+              : ""}
+          </h3>
           <p>
             Сверьте SHA-256 с администратором перед запуском. HTTP не
             подтверждает источник файла.
           </p>
           <code>{release.hash}</code>
+          <button
+            onClick={() =>
+              navigator.clipboard
+                .writeText(release.hash)
+                .then(() => msg("Контрольная сумма скопирована"))
+                .catch(() => msg("Выделите сумму вручную"))
+            }
+          >
+            Скопировать SHA-256
+          </button>
           <button
             disabled={busy}
             onClick={() =>

@@ -96,16 +96,25 @@ fn db_error<T>(_: T) -> String {
 }
 
 #[tauri::command]
-pub fn save(store: State<Store>, data: String) -> Result<(), String> {
+pub fn save(store: State<Store>, data: String, login: String) -> Result<(), String> {
     if data.len() > 40 * 1024 * 1024 {
         return Err("Слишком большой профиль".into());
     }
     let store = store.lock().map_err(db_error)?;
-    let login = store.active.as_ref().ok_or("Войдите в аккаунт")?;
-    store
+    let active = store.active.as_ref().ok_or("Войдите в аккаунт")?;
+    if !active.eq_ignore_ascii_case(login.trim()) {
+        return Err("Профиль изменился".into());
+    }
+    let changed = store
         .db
-        .execute("UPDATE accounts SET data=?1 WHERE login=?2", (&data, login))
+        .execute(
+            "UPDATE accounts SET data=?1 WHERE login=?2",
+            (&data, active),
+        )
         .map_err(db_error)?;
+    if changed != 1 {
+        return Err("Профиль не найден".into());
+    }
     Ok(())
 }
 

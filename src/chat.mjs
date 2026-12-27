@@ -44,6 +44,14 @@ export function chat(w, m, a, allowed, now) {
     }
   }
   return {
+    seen: Object.fromEntries(
+      w.members
+        .filter((x) => x !== m)
+        .map((x) => {
+          const c = [x.id, m.id].sort((a, b) => a - b).join(":");
+          return [c, x.read?.[c] || 0];
+        }),
+    ),
     groups: mine,
     read: m.read,
     typing: w.members

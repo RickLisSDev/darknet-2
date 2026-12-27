@@ -209,7 +209,15 @@ try {
   await login(shop, "shopper");
   const launch = async (name) => {
     await shop.getByTitle("Пуск").click();
-    assert.equal(await shop.locator(".launcher button").count(), 19);
+    assert.equal(await shop.locator(".launcher button").count(), 22);
+    for (const app of ["DARKCHAT", "DARKHOME", "DARKWAVE"])
+      assert.equal(
+        await shop
+          .locator(".launcher")
+          .getByRole("button", { name: app, exact: true })
+          .count(),
+        1,
+      );
     await shop
       .locator(".launcher")
       .getByRole("button", { name, exact: true })

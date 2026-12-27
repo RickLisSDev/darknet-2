@@ -1,3 +1,5 @@
+import { House, Radio as WaveIcon } from "lucide-react";
+import { MiniWave } from "./Wave";
 import { MessagesSquare } from "lucide-react";
 import { DesktopTour } from "./Tour";
 import { owns } from "./appearance";
@@ -427,13 +429,29 @@ export function Desktop({
     inbox = letters.slice(0, stage + 1),
     newMail = inbox.filter((_, i) => !d.read.includes(i)).length;
   const title = (k: number) =>
-      k === 37 ? "DARKCHAT" : k >= 20 ? names[k - 20] : titles[k],
+      k === 38
+        ? "DARKHOME"
+        : k === 39
+          ? "DARKWAVE"
+          : k === 37
+            ? "DARKCHAT"
+            : k >= 20
+              ? names[k - 20]
+              : titles[k],
     icon = (k: number) =>
-      k === 37 ? MessagesSquare : k >= 20 ? icons[k - 20] : symbols[k];
+      k === 38
+        ? House
+        : k === 39
+          ? WaveIcon
+          : k === 37
+            ? MessagesSquare
+            : k >= 20
+              ? icons[k - 20]
+              : symbols[k];
   function launch(k: number, lookTab?: number) {
     mark([]);
     pop("");
-    if ((k < 20 || k === 37) && k !== 17)
+    if ((k < 20 || k >= 37) && k !== 17)
       u.recent = [k, ...u.recent.filter((v: number) => v !== k)].slice(0, 8);
     placeMenu(null);
     toggle(false);
@@ -510,6 +528,8 @@ export function Desktop({
     group(id)?.name ?? layout.names[id] ?? title(target(id));
   const available: number[] = [
     37,
+    38,
+    39,
     ...titles.map((_, i) => i).filter((i) => i !== 17),
     ...p.library.map((i: number) => i + 20),
   ];
@@ -1348,7 +1368,7 @@ export function Desktop({
                 <button onClick={() => show("move")}>Переместить</button>
               )}
               {!group(selected) &&
-                (target(selected) < 20 || target(selected) === 37) && (
+                (target(selected) < 20 || target(selected) >= 37) && (
                   <button
                     onClick={() => {
                       pin(target(selected));
@@ -1488,7 +1508,7 @@ export function Desktop({
                 : "Пока здесь пусто"}
           </small>
           {(query || recent === "Все"
-            ? [37, ...titles.map((_, i) => i)]
+            ? [37, 38, 39, ...titles.map((_, i) => i)]
             : recent === "Избранное"
               ? pins
               : (u.recent as number[])
@@ -1500,11 +1520,15 @@ export function Desktop({
                 i !== 17 &&
                 (
                   v +
-                  (i === 37
-                    ? " чат арена дуэли друзья сообщения"
-                    : i === 6
-                      ? " группировка фракция чат рекорды"
-                      : "") +
+                  (i === 38
+                    ? " дом квартира биржа инвентарь торговля"
+                    : i === 39
+                      ? " музыка радио эфир"
+                      : i === 37
+                        ? " чат арена дуэли друзья сообщения"
+                        : i === 6
+                          ? " группировка фракция чат рекорды"
+                          : "") +
                   (i === 12
                     ? " обои темы виджеты аватар фон оформление курсор панель задач"
                     : "")
@@ -1623,6 +1647,8 @@ export function Desktop({
               <button onClick={() => launch(12)}>Персонализация</button>
               <button onClick={() => launch(6, 1)}>Группировка</button>
               <button onClick={() => launch(37)}>DARKCHAT</button>
+              <button onClick={() => launch(38)}>DARKHOME</button>
+              <button onClick={() => launch(39)}>DARKWAVE</button>
               <button onClick={() => launch(7)}>Все настройки</button>
             </>
           )}
@@ -1768,6 +1794,7 @@ export function Desktop({
               );
             })}
         </div>
+        <MiniWave launch={launch} />
         <span className="coin">
           <Coins size={16} /> {p.credits}
         </span>

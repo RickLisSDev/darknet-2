@@ -298,9 +298,18 @@ export function Operations({
       <article>
         <div className="f-item">
           <div
-            className="portrait"
+            className={
+              "portrait " +
+              (a.flat?.items.some((x: any) => x.kind === 14 && x.equipped)
+                ? "holo"
+                : "")
+            }
             style={{
-              borderColor: ["#657690", "#e2b660", "#ba97ff"][a.frame || 0],
+              borderColor: a.flat?.items.some(
+                (x: any) => x.kind === 12 && x.equipped,
+              )
+                ? "#ff8555"
+                : ["#657690", "#e2b660", "#ba97ff"][a.frame || 0],
             }}
           >
             <Art pic={27 + (a.avatar || 0)} />

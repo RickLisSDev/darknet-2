@@ -16,6 +16,58 @@ if (
 )
   throw new Error("Enter a private LAN IPv4 address");
 const service = hub(db);
+// Amortize the durable SQLite commit across a short burst. Each requester sees
+// only its own result, frozen before the next action. No reply before COMMIT.
+const pending = [];
+let timer;
+function flush() {
+  clearTimeout(timer);
+  const batch = pending.splice(0);
+  if (!batch.length) return;
+  try {
+    db.exec("BEGIN IMMEDIATE");
+    const original = load.get()?.data;
+    let raw = original,
+      state = raw ? JSON.parse(raw) : newWorld();
+    for (const job of batch) {
+      try {
+        const result = transact(state, job.input, service.config());
+        job.reply = JSON.stringify(result);
+        raw = JSON.stringify(state);
+      } catch (error) {
+        state = raw ? JSON.parse(raw) : newWorld();
+        job.error = error;
+      }
+    }
+    if (raw !== original) save.run(raw);
+    db.exec("COMMIT");
+    for (const j of batch)
+      if (j.error) j.reject(j.error);
+      else j.resolve(j.reply);
+  } catch (error) {
+    if (db.isTransaction) db.exec("ROLLBACK");
+    for (const job of batch) job.reject(error);
+  }
+}
+function dispatch(input) {
+  if (input.vault) {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const copy = service.process(input);
+      db.exec("COMMIT");
+      return JSON.stringify(copy);
+    } catch (error) {
+      if (db.isTransaction) db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+  service.process(input);
+  return new Promise((resolve, reject) => {
+    pending.push({ input, resolve, reject });
+    if (pending.length === 1) timer = setTimeout(flush, 3);
+    if (pending.length >= 16) flush();
+  });
+}
 createServer(async (req, res) => {
   if (service.serve(req, res)) return;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -36,21 +88,7 @@ createServer(async (req, res) => {
       if (body.length > 12500000) throw Error("Запрос слишком большой");
     }
     const input = JSON.parse(body);
-    // No await inside the transaction. Concurrent purchases are serialized.
-    db.exec("BEGIN IMMEDIATE");
-    try {
-      const raw = load.get()?.data;
-      const state = raw ? JSON.parse(raw) : newWorld();
-      const result =
-        service.process(input) || transact(state, input, service.config());
-      const next = JSON.stringify(state);
-      if (raw !== next) save.run(next);
-      db.exec("COMMIT");
-      res.end(JSON.stringify(result));
-    } catch (error) {
-      db.exec("ROLLBACK");
-      throw error;
-    }
+    res.end(await dispatch(input));
   } catch (error) {
     res.writeHead(400).end(
       JSON.stringify({

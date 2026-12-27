@@ -1,3 +1,6 @@
+import { listen } from "@tauri-apps/api/event";
+import { audioState, broadcast } from "./Wave";
+import { modules } from "./economy";
 import { setPeriod } from "./economy";
 import { eventTitle } from "./DarkChat";
 import { upload } from "./Vault";
@@ -213,6 +216,7 @@ let account = "",
   storeTarget = -1;
 let sound = new Audio("/click.wav"),
   queue = Promise.resolve();
+let writeGeneration = 0;
 function save() {
   if (!account) return;
   const ui = p.desk.ui;
@@ -226,14 +230,17 @@ function save() {
   }
   const login = account,
     data = JSON.stringify(p);
+  const generation = ++writeGeneration;
   queue = queue
     .catch(() => {})
     .then(async () => {
-      if (isTauri()) await invoke("save", { data });
+      if (generation !== writeGeneration) return;
+      if (isTauri()) await invoke("save", { data, login });
       else browserSave(login, data);
     })
     .catch(() => {
       error = "Не удалось сохранить прогресс";
+      render();
       throw Error(error);
     });
   void queue.catch(() => {});
@@ -511,17 +518,17 @@ function App() {
     daily = p.daily[day()] || [],
     ach = badges();
   function contents(page: number, menu: boolean) {
-    if (page === 37) {
+    if (page >= 37 && page <= 39) {
       const current = p;
       return (
         <FactionPanel
-          messenger
+          messenger={page}
           {...{
             p,
             login: account,
             update,
             names,
-            active: wm.active === 37 && !panic,
+            active: wm.active === page && !panic,
             receive: (d: any, h: string) => {
               if (current === p) receive(d, h);
             },
@@ -549,7 +556,12 @@ function App() {
               <ArrowLeft />
               Назад
             </button>
-            <h2>{names[id]}</h2>
+            <h2>
+              {names[id]}
+              <small className="game-progress">
+                {desc[id]} · пройдено {p.cleared[id]?.length || 0} из 1000
+              </small>
+            </h2>
             {p.tour === "play" &&
               p.tourGame === id &&
               (g.moves > 0 || g.done) && (
@@ -610,7 +622,7 @@ function App() {
           )}
           {id <= 2 && (
             <Options
-              key={g.uid}
+              key={"options-" + g.uid}
               g={g}
               p={p}
               change={(c: any) => {
@@ -689,6 +701,7 @@ function App() {
             />
           ) : id === 0 && g.mode !== undefined ? (
             <Sudoku
+              key={"sudoku-" + g.uid}
               g={g}
               refresh={() => update(0)}
               blocked={panic || menu || !!confirming || wm.game !== 0}
@@ -1232,7 +1245,8 @@ function App() {
                   } else {
                     wm.frames = [];
                     wm.space = 0;
-                    const membership = p.faction;
+                    const membership = p.faction,
+                      paid = p.contractPaid || {};
                     p =
                       confirming === "reset"
                         ? {
@@ -1245,6 +1259,13 @@ function App() {
                           }
                         : restore(pending);
                     p.faction = membership;
+                    for (const [key, value] of Object.entries<number>(paid)) {
+                      p.contractPaid ??= {};
+                      p.contractPaid[key] = Math.max(
+                        p.contractPaid[key] || 0,
+                        value,
+                      );
+                    }
                     if (
                       !guided(p) &&
                       p.tour !== "welcome" &&
@@ -1291,6 +1312,8 @@ function finishStartup() {
   render();
 }
 function render() {
+  audioState(account && !switching ? p : null, panic);
+  if (!account || switching) delete document.body.dataset.equip;
   root.render(
     startup && !panic ? (
       <Startup phase={startup} login={account} finish={finishStartup} />
@@ -1422,6 +1445,12 @@ function receive(d: any, host: string) {
     host !== (localStorage.getItem("darknet.factionServer") || "")
   )
     return;
+  broadcast(d, host);
+  const equipped =
+    d.home?.items.filter((x: any) => x.equipped).map((x: any) => x.kind) || [];
+  document.body.dataset.equip = equipped.join(" ");
+  if (equipped.includes(11)) modules.add(p.rig);
+  else modules.delete(p.rig);
   const id = host + "/" + d.me;
   const paid = (p.contractPaid ??= {});
   let changed = false;
@@ -1462,11 +1491,45 @@ async function pulse(action?: any) {
   const profile = p,
     host = localStorage.getItem("darknet.factionServer") || "";
   try {
-    const d = await syncFaction(profile, account, action, host);
+    const d = await syncFaction(profile, account, action, host, true);
     if (profile === p) receive(d, host);
   } catch {}
 }
 function boot() {
+  // Closing a native window must wait for the last local transaction.
+  if (isTauri()) {
+    const win = getCurrentWindow();
+    let closing = false;
+    void listen("save-before-close", async () => {
+      if (!account && !switching) return win.destroy();
+      if (closing || switching) return;
+      closing = true;
+      switching = true;
+      try {
+        save();
+        await queue;
+        await win.destroy();
+      } catch {
+        closing = false;
+        switching = false;
+        error =
+          "Окно осталось открытым. Проверьте свободное место и повторите сохранение.";
+        render();
+      }
+    }).catch(() => {});
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && account && !switching) save();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) render();
+  });
+  window.addEventListener("online", () => {
+    if (account && !switching && p.faction != null) void pulse();
+  });
+  window.addEventListener("wave-ended", () => {
+    if (account && !switching && p.faction != null) void pulse();
+  });
   setInterval(() => {
     if (account && !switching && p.faction != null) void pulse();
   }, 10000);
@@ -1558,7 +1621,7 @@ function boot() {
       p.stats[id].sec++;
       if (g.sec % 5 === 0) save();
     }
-    render();
+    if (!document.hidden) render();
   }, 1000);
 }
 boot();

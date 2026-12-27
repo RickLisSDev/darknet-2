@@ -41,7 +41,26 @@ try {
 
   const launch = async (i) => {
     await page.locator(".brand").click();
-    await page.locator(".launcher button").nth(i).click();
+    const name = [
+      "Главная",
+      "Все игры",
+      "Кампания",
+      "Задания",
+      "Достижения",
+      "Статистика",
+      "Профиль",
+      "Настройки",
+      "Терминал",
+      "Почта",
+      "Корзина",
+      "Уведомления",
+      "Персонализация",
+      "NEXUS",
+    ][i];
+    await page
+      .locator(".launcher")
+      .getByRole("button", { name, exact: true })
+      .click();
   };
   const close = () => page.locator('.front [title="Закрыть"]').click();
   const command = async (s) => {

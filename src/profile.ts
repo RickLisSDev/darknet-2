@@ -209,8 +209,8 @@ export function validate(v: any) {
       check(
         [u.pinned, u.recent].every(
           (a) =>
-            integers(a, 38) &&
-            a.every((i: number) => i < 20 || i === 37) &&
+            integers(a, 40) &&
+            a.every((i: number) => i < 20 || i >= 37) &&
             !a.includes(17) &&
             new Set(a).size === a.length,
         ) &&
@@ -293,8 +293,8 @@ export function validate(v: any) {
           ids.every((id) => {
             const k = id < 200 ? id : alias[id];
             return (
-              integers([k], 38) &&
-              (k === 37 || k < 20
+              integers([k], 40) &&
+              (k >= 37 || k < 20
                 ? k !== 17
                 : k >= 20 && v.library?.includes(k - 20))
             );

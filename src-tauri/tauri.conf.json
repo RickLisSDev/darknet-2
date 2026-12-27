@@ -1,6 +1,6 @@
 {
   "productName": "Darknet",
-  "version": "2.3.0",
+  "version": "2.5.0-rc.1",
   "identifier": "local.darknet.arcade",
   "build": {
     "frontendDist": "../dist",
@@ -14,11 +14,12 @@
         "width": 1240,
         "height": 820,
         "minWidth": 900,
-        "minHeight": 680
+        "minHeight": 500,
+        "maximized": true
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; media-src http:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'"
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; media-src http:; img-src http: 'self' data: blob:; style-src 'self' 'unsafe-inline'"
     }
   },
   "bundle": {

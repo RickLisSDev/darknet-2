@@ -3,7 +3,7 @@ mod accounts;
 mod download;
 use rusqlite::Connection;
 use std::sync::Mutex;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 #[tauri::command]
 async fn export_file(
@@ -74,6 +74,18 @@ fn main() {
             accounts::setup(&db)?;
             app.manage(Mutex::new(accounts::Accounts { db, active: None }));
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                // A login window has no unsaved profile and can close natively.
+                let Some(store) = window.try_state::<Mutex<accounts::Accounts>>() else {
+                    return;
+                };
+                let active = store.lock().map(|s| s.active.is_some()).unwrap_or(false);
+                if active && window.emit("save-before-close", ()).is_ok() {
+                    api.prevent_close();
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             accounts::list_profiles,

@@ -553,6 +553,7 @@ export function Board({
         )}
         {[7, 8, 9].includes(id) && (
           <progress
+            aria-label="Прогресс партии"
             value={id === 7 ? Math.max(...a) : g.score}
             max={id === 7 ? 2048 : id === 8 ? 1500 : 1000}
           />
@@ -730,6 +731,8 @@ export function Board({
             </label>
           </>
         )}
+        {id === 9 && <b>Ряды · {g.score / 100} / 10</b>}
+        {id === 7 && <b>Максимальная плитка · {Math.max(...a)} / 2048</b>}
         {[7, 8, 9].includes(id) && <h3>{g.score} очков</h3>}
         {realtime && (
           <button

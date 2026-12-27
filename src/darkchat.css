@@ -1,74 +1,494 @@
+.frame[data-win="37"] main:has(.dm-app) {
+  padding: 0;
+  overflow: hidden;
+}
+.guild.dm-app {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+}
+.dm-app > p {
+  margin: 8px 16px;
+}
 .dc {
   display: grid;
-  grid-template-columns: clamp(145px, 23%, 240px) 1fr;
-  gap: 12px;
-  min-height: 380px;
-  color: #d4e5f7;
+  grid-template-columns: clamp(244px, 27%, 346px) minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  color: #e3edf8;
+  background: #0a1220;
+  font: 15px/1.4 "Segoe UI";
+  --hint: #97a9c1;
+  --sea: #63e7ca;
 }
 .dc aside,
-.dc section {
-  background: #0b1524;
-  border: 1px solid #25354a;
-  padding: 14px;
-  border-radius: 10px;
+.dm-thread {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
 }
 .dc aside {
-  max-height: 62vh;
-  overflow: auto;
-  padding: 6px;
-}
-.dc aside button {
-  width: 100%;
-  text-align: left;
-  justify-content: space-between;
-  background: none;
-  border: none;
-  padding: 10px;
-}
-.dc button[aria-pressed="true"],
-.dc aside button:hover {
-  background: #183644;
-  color: #79f4db;
-}
-.dc select,
-.dc input {
-  font: inherit;
   background: #101b2c;
-  color: inherit;
-  padding: 8px;
-  max-width: 100%;
-  border: 1px solid #344760;
-  border-radius: 6px;
+  border-right: 1px solid #293549;
+  padding: 0 10px 9px;
 }
-.dc-feed {
-  height: 34vh;
-  overflow: auto;
-  scrollbar-width: thin;
-  padding-right: 10px;
+.dc small,
+.dc time {
+  font-size: 13px;
+  letter-spacing: normal;
+  color: var(--hint);
 }
-.dc-feed article {
-  padding: 9px 0;
-  border-top: 1px solid #ffffff12;
+.dm-head,
+.dm-thread header,
+.dm-tabs,
+.dm-search,
+.dc .dm-write,
+.dm-line,
+.dm-member,
+.dm-head,
+.dm-actions,
+.dc-feed .dm-meta,
+.dc time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.dc-feed article button {
-  padding: 3px 6px;
-  font-size: 12px;
+.dm-head,
+.dm-thread header {
+  min-height: 70px;
+  padding: 0 12px;
+}
+.dm-head {
+  justify-content: space-between;
+  font-size: 19px;
+}
+.dm-thread header {
+  gap: 13px;
+  background: #111c2c;
+  border-bottom: 1px solid #28364a;
+  padding: 0 22px;
+}
+.dm-thread header > div {
+  font-size: 15px;
+  flex: 1;
+  min-width: 0;
+}
+.dm-thread header > div b {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dm-thread header small {
+  display: block;
+  color: #90b1c9;
+}
+.shell .dc :is(aside, .dm-thread) button,
+.shell .dc button.dm-back.dm-back {
+  color: #afc0d7;
   background: none;
   border: 0;
-  color: #a6bacf;
+  border-radius: 9px;
+  padding: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: auto;
+  font: inherit;
+  box-shadow: none;
 }
-.dc-feed article button:hover {
-  background: #223c57;
+.shell .dc :is(aside, .dm-thread) button:hover,
+.shell .dc button.dm-back.dm-back:hover {
+  color: white;
+  background: #20354b;
+}
+.shell .dc button[aria-pressed="true"] {
+  background: #1b3b48;
+  color: var(--sea);
+}
+.dc .dm-search {
+  margin: 0 6px;
+  padding: 7px 12px;
+  color: #8aa1bb;
+  border-radius: 9px;
+  background: #08121f;
+  border: 1px solid #233348;
+  cursor: text;
+}
+.shell .dc .dm-search input,
+.shell .dc textarea {
+  border: 0;
+  background: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+  font: inherit;
+  font-size: 14px;
+  color: #eaf1ff;
+  padding: 3px;
+  flex: 1;
+  min-width: 0;
+  cursor: text;
+}
+.dm-tabs {
+  gap: 2px;
+  margin: 9px 5px;
+}
+.shell .dc .dm-tabs button {
+  font-size: 13px;
+  padding: 6px 12px;
+}
+.dm-list {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  scrollbar-width: thin;
+}
+.dm-list p {
+  font-size: 14px;
+  text-align: center;
+  color: var(--hint);
+}
+.shell .dc aside .dialog {
+  width: 100%;
+  text-align: left;
+  gap: 11px;
+  padding: 12px 9px;
+  justify-content: flex-start;
+  margin: 1px 0;
+}
+.dialog-text {
+  min-width: 0;
+  flex: 1;
+}
+.dialog-text b,
+.dialog-text small,
+.shell .dc button.dm-pin span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+.dialog-text b {
+  font-weight: 600;
+  color: #eef6ff;
+}
+.dialog-text small {
+  margin-top: 3px;
+}
+.dm-avatar,
+.dm-space {
+  width: 42px;
+  height: 42px;
+  flex: none;
+}
+.dm-avatar {
+  display: grid;
+  place-items: center;
+  position: relative;
+  color: var(--tint);
+  background: color-mix(in srgb, var(--tint) 16%, #112035);
+  border-radius: 50%;
+  font-weight: 650;
+  letter-spacing: 0.3px;
+}
+.dm-avatar .mx-art {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  margin: 0;
+}
+.dm-avatar i {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #102036;
+  background: #65ecaf;
+  border-radius: 50%;
+}
+.stamp {
+  text-align: right;
+  font-size: 11px;
+  color: var(--hint);
+  align-self: flex-start;
+  max-width: 67px;
+}
+.stamp b {
+  display: block;
+  margin: 4px 0 0 auto;
+  background: var(--sea);
+  color: #08251d;
+  border-radius: 18px;
+  text-align: center;
+  min-width: 19px;
+  width: fit-content;
+  padding: 2px 6px;
+}
+.shell .dc aside .dm-arena {
+  justify-content: flex-start;
+  border-top: 1px solid #29394e;
+  padding: 13px;
+  margin-top: 8px;
+  color: var(--sea);
+  gap: 10px;
+}
+.dm-arena small {
+  margin-left: auto;
+}
+.dm-thread {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 75% 20%, #14263a70, transparent 65%), #0a1321;
+}
+.shell .dc button.dm-pin {
+  border-left: 3px solid var(--sea);
+  margin: 7px 16px;
+  justify-content: flex-start;
+  background: #142639;
+  border-radius: 3px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+.dm-thread .dm-search {
+  margin: 6px 15px;
+}
+.dc-feed {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 12px clamp(15px, 4cqw, 65px) 18px;
+  overscroll-behavior: contain;
+}
+.dm-date {
+  width: fit-content;
+  margin: 6px auto 16px;
+  background: #172538;
+  color: #a6bad2;
+  font-size: 12px;
+  border-radius: 22px;
+  padding: 4px 13px;
+}
+.dm-line {
+  align-items: flex-end;
+  gap: 9px;
+  margin: 4px 0;
+}
+.dm-line.separate {
+  margin-top: 15px;
+}
+.dm-line.mine {
+  flex-direction: row-reverse;
+}
+.dm-line .dm-avatar,
+.dm-space {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+.dc-feed article {
+  display: block;
+  padding: 8px 13px 5px;
+  min-width: 92px;
+  max-width: min(76%, 620px);
+  border-radius: 15px 15px 15px 4px;
+  background: #1a2a3f;
+  box-shadow: 0 2px 3px #0001;
+}
+.mine article {
+  border-radius: 15px 15px 4px 15px;
+  background: #12443f;
+}
+.dc-feed article > b {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+.dm-copy {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  cursor: text;
 }
 .dc-feed blockquote {
-  margin: 5px 0;
-  padding-left: 9px;
-  border-left: 2px solid #4fedcb;
-  color: #99b2cd;
+  margin: 3px 0 6px;
+  border-left: 3px solid #55dfc2;
+  background: #09142550;
+  color: #b8d5e0;
+  font-size: 13px;
+  padding: 7px;
+  cursor: pointer;
 }
-.dc form {
-  margin: 8px 0;
+.dc-feed .dm-meta {
+  gap: 3px;
+  margin-top: 3px;
+}
+.dc-feed time {
+  margin-left: auto;
+  font-size: 11px;
+  gap: 4px;
+}
+.mine time {
+  color: #86cdbf;
+}
+.shell .dc .dm-thread .dm-meta button {
+  font-size: 12px;
+  background: #0a142877;
+  padding: 3px 7px;
+}
+.dm-more {
+  opacity: 0.3;
+}
+.dm-line:hover .dm-more,
+.dm-more:focus-visible {
+  opacity: 1;
+}
+.dm-actions {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1px;
+  background: #192a40;
+  border-radius: 11px;
+  padding: 4px;
+  margin: 6px auto;
+  width: fit-content;
+  font-size: 13px;
+}
+.dm-empty {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--hint);
+  text-align: center;
+}
+.dm-empty b {
+  font-size: 17px;
+  color: #cfddf0;
+}
+.shell .dc .dm-thread .dm-down {
+  position: absolute;
+  bottom: 85px;
+  right: 24px;
+  background: #304960;
+}
+.shell .dc form.dm-write {
+  margin: 8px 20px 17px;
+  flex-wrap: nowrap;
+  position: relative;
+  padding: 7px 9px 7px 13px;
+  background: #17263a;
+  border: 1px solid #283b50;
+  border-radius: 16px;
+  gap: 5px;
+}
+.shell .dc form.dm-write:focus-within {
+  border-color: #3e887d;
+}
+.shell .dc textarea {
+  field-sizing: content;
+  resize: none;
+  max-height: 120px;
+  font-size: 15px;
+  line-height: 1.55;
+  user-select: text;
+}
+.shell .dc .dm-write button.dm-send {
+  background: #60e5c4;
+  color: #082a27;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 15px;
+}
+.shell .dc .dm-write button.dm-send:disabled {
+  opacity: 0.55;
+}
+.dm-emoji {
+  position: absolute;
+  bottom: 105%;
+  right: 10px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 6px;
+  background: #203046;
+  border-radius: 12px;
+}
+.dm-view {
+  padding: 22px;
+  overflow: auto;
+  min-width: 0;
+}
+.dm-view input,
+.dm-view select {
+  background: #14263a;
+  color: inherit;
+  padding: 9px;
+  border: 1px solid #29415b;
+  border-radius: 8px;
+}
+.dm-member {
+  padding: 10px 0;
+  max-width: 380px;
+}
+.dm-member input {
+  margin-left: auto;
+}
+.shell .dc button.dm-back.dm-back {
+  display: none;
+}
+@container (max-width:750px) {
+  .dc {
+    grid-template-columns: 215px minmax(0, 1fr);
+  }
+  .dm-head {
+    font-size: 16px;
+  }
+  .shell .dc .dm-tabs button {
+    padding: 5px;
+  }
+  .dc .dm-send span {
+    position: absolute;
+    clip-path: inset(100%);
+    width: 1px;
+    height: 1px;
+  }
+  .dc-feed article {
+    max-width: 80%;
+  }
+  .dm-avatar {
+    width: 33px;
+    height: 33px;
+  }
+  .shell .dc form.dm-write {
+    margin: 6px;
+  }
+  .dm-more {
+    opacity: 0.8;
+  }
+}
+@container (max-width:590px) {
+  .dc {
+    display: flex;
+  }
+  .dc aside,
+  .dc.in-thread > :not(aside) {
+    flex: 1;
+  }
+  .dc.in-thread aside,
+  .dc:not(.in-thread) > :not(aside) {
+    display: none;
+  }
+  .shell .dc button.dm-back.dm-back {
+    display: inline-flex;
+  }
 }
 .arena-boards {
   display: flex;
@@ -136,18 +556,6 @@
   background: #322736;
   color: #ffdcad;
   margin: 10px 0;
-}
-@media (max-width: 620px) {
-  .dc {
-    display: block;
-  }
-  .dc aside {
-    max-height: 115px;
-    margin-bottom: 8px;
-  }
-  .dc aside button {
-    width: auto;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .districts .traffic {

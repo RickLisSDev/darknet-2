@@ -1,3 +1,4 @@
+import { life } from "./life.mjs";
 import { arena } from "./arena.mjs";
 import { chat } from "./chat.mjs";
 import { cityTurn } from "./city.mjs";
@@ -89,8 +90,10 @@ export function transact(world, request, config = {}, now = Date.now()) {
       wins <= allowance,
       "Слишком быстрый рост побед. Повторите синхронизацию позже.",
     );
-    member.allowance = allowance - wins;
-    member.lastWinSync = now;
+    if (wins || !member.lastWinSync) {
+      member.allowance = allowance - wins;
+      member.lastWinSync = now;
+    }
   }
   if (Array.isArray(request.showcase))
     member.showcase = request.showcase
@@ -114,6 +117,9 @@ export function transact(world, request, config = {}, now = Date.now()) {
     group.xp += delta * (25 + 15 * headquarters);
     group.fund += delta * (10 + 5 * generator);
   });
+  const lifestyle = life(world, member, action, now, config);
+  extra.config = { ...config };
+  delete extra.config.stations;
   const allowed = channels(team).concat(extra.dm);
   const social = chat(world, member, action, allowed, now),
     rooms = arena(world, member, action, now);
@@ -178,6 +184,7 @@ export function transact(world, request, config = {}, now = Date.now()) {
     member.typing = null;
     world.messages.push({
       uid: (world.msgSeq = (world.msgSeq || 0) + 1),
+      replyId: reply?.uid,
       reply: reply?.text.slice(0, 90),
       disk,
       channel,
@@ -189,6 +196,7 @@ export function transact(world, request, config = {}, now = Date.now()) {
     check(
       !action ||
         [
+          "life",
           "friend",
           "district",
           "win",
@@ -198,9 +206,24 @@ export function transact(world, request, config = {}, now = Date.now()) {
           "build",
         ].includes(action.type),
     );
+  if (request.brief)
+    return {
+      me: member.id,
+      teams: world.teams.map((t) => ({ levels: t.levels })),
+      members: [],
+      messages: [],
+      home: lifestyle.home,
+      radio: lifestyle.radio,
+      config: extra.config,
+      rewards: extra.rewards,
+      event: extra.event,
+      now,
+      news: extra.news,
+    };
   return {
     me: member.id,
     ...social,
+    ...lifestyle,
     rooms,
     ...extra,
     dm: undefined,
@@ -214,8 +237,16 @@ export function transact(world, request, config = {}, now = Date.now()) {
         types,
         read,
         typing,
+        home,
         ...publicData
-      }) => publicData,
+      }) => ({
+        ...publicData,
+        flat: {
+          level: home.level,
+          sign: home.sign,
+          items: home.items.filter((x) => x.pos !== null || x.equipped),
+        },
+      }),
     ),
     messages: world.messages.filter((m) => allowed.includes(m.channel)),
   };

@@ -1,3 +1,4 @@
+import { library } from "./radio.mjs";
 const adminPort = process.env.DARKNET_TEST === "1" ? 14783 : 4783;
 import { createServer } from "node:http";
 import { randomUUID, createHash } from "node:crypto";
@@ -11,6 +12,7 @@ import {
 } from "node:fs";
 import { backup } from "node:sqlite";
 export function hub(db) {
+  const radio = library();
   db.exec(
     "CREATE TABLE IF NOT EXISTS vault(id TEXT PRIMARY KEY, rev INTEGER, data TEXT);CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY,data TEXT)",
   );
@@ -18,21 +20,35 @@ export function hub(db) {
     db.prepare("SELECT data FROM settings WHERE id=1").get()?.data ||
       '{"extra":0,"event":"","track":""}',
   );
-  let release = null;
+  let release = null,
+    stamp = "";
   function scan() {
     const file = readdirSync(".")
       .filter((f) => /^DARKNET-\d+\.\d+\.\d+\.exe$/.test(f))
       .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
       .pop();
+    const marker = file
+      ? file + statSync(file).mtimeMs + ":" + statSync(file).size
+      : "";
+    if (stamp === marker) return;
     release = file
       ? {
           file,
+          size: statSync(file).size,
           version: file.slice(8, -4),
           hash: createHash("sha256").update(readFileSync(file)).digest("hex"),
         }
       : null;
+    stamp = marker;
   }
   scan();
+  setInterval(() => {
+    try {
+      scan();
+    } catch (e) {
+      console.error(e.message);
+    }
+  }, 60000).unref();
   const tracks = () =>
     existsSync("music")
       ? readdirSync("music").filter((f) => /\.mp3$/i.test(f))
@@ -100,6 +116,11 @@ export function hub(db) {
             config,
             tracks: tracks(),
             release,
+            stations: radio.list().map((x) => [x.name, x.tracks.length]),
+            online:
+              world.members?.filter((x) => Date.now() - x.seen < 45000)
+                .length || 0,
+            lots: world.life?.lots.length || 0,
             players: world.members?.length || 0,
             copies: db.prepare("SELECT COUNT(*) AS n FROM vault").get().n,
           }),
@@ -113,8 +134,9 @@ export function hub(db) {
   }
   const buckets = new Map();
   return {
-    config: () => ({ ...config, release }),
+    config: () => ({ ...config, release, stations: radio.list() }),
     serve(req, res) {
+      if (radio.serve(req, res)) return true;
       const file =
         req.url === "/release"
           ? release?.file

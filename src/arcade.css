@@ -345,3 +345,54 @@
 .shell .stage-heading h2 {
   font-size: clamp(14px, 2.2cqw, 20px);
 }
+
+.shell .stage-heading h2 .game-progress {
+  display: block;
+  color: #b4c8db;
+  font: 13px/1.5 "Segoe UI";
+  margin-top: 3px;
+  letter-spacing: normal;
+}
+.shell .panel.tools p {
+  font-size: 15px;
+  line-height: 1.55;
+  color: #cee0f4;
+}
+.shell .panel.tools progress {
+  accent-color: var(--accent);
+  width: 100%;
+}
+.shell .route-levels button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+@container (max-height: 660px) and (min-width: 666px) {
+  .shell .frame .game .panel.tools {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+  .shell .game .panel.tools p {
+    margin: 6px 0;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .shell .game .tools > button,
+  .shell .game .tools .row button,
+  .shell .game .tools select {
+    min-height: 32px;
+    padding-block: 6px;
+    margin-block: 3px;
+  }
+  .shell .game .tools .row,
+  .shell .game .tools h3 {
+    margin-block: 4px;
+  }
+  .shell .game .puzzle + .tools > button {
+    width: calc(50% - 4px);
+    padding-inline: 3px;
+    font-size: 13px;
+    vertical-align: middle;
+    margin-inline: 2px;
+  }
+}

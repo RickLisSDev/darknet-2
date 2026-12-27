@@ -1,3 +1,5 @@
+import { Life } from "./HomePanel";
+import { Wave } from "./Wave";
 import { DarkChat } from "./DarkChat";
 import { Operations } from "./Operations";
 import { Vault } from "./Vault";
@@ -64,8 +66,10 @@ export async function syncFaction(
   login: string,
   action?: any,
   host = localStorage.getItem(addressKey) || "",
+  brief = false,
 ) {
   const request = {
+    brief,
     login,
     team: p.faction,
     avatar: p.avatar,
@@ -160,8 +164,13 @@ export function FactionPanel({
   const sequence = useRef(0),
     pending = useRef(false),
     feed = useRef<HTMLDivElement>(null);
+  const reading = useRef(false),
+    failures = useRef(0);
   async function refresh(action?: any, endpoint = host) {
     if (pending.current || !f) return false;
+    const poll = !action && endpoint === host;
+    if (poll && reading.current) return false;
+    if (poll) reading.current = true;
     const serial = ++sequence.current;
     if ((action && action.op !== "typing") || endpoint !== host) {
       pending.current = true;
@@ -173,20 +182,25 @@ export function FactionPanel({
       if (serial !== sequence.current) return false;
       if (host !== endpoint) {
         localStorage.setItem(addressKey, endpoint);
+        window.dispatchEvent(new Event("dn-server"));
         address(endpoint);
         edit(endpoint);
         confirm(null);
         type("");
       }
+      if (endpoint !== (localStorage.getItem(addressKey) || "")) return false;
       receive(result, endpoint);
+      failures.current = 0;
       set(result);
       fail("");
       return true;
     } catch (e) {
       if (serial !== sequence.current) return false;
+      failures.current++;
       fail(e instanceof Error ? e.message : String(e));
       return false;
     } finally {
+      if (poll) reading.current = false;
       if (serial === sequence.current) {
         pending.current = false;
         wait(false);
@@ -195,15 +209,47 @@ export function FactionPanel({
   }
   useEffect(() => {
     if (!f || !active) return;
-    refresh();
-    const timer = setInterval(
-      () => {
-        if (!document.hidden) refresh();
-      },
-      messenger ? 1100 : 3000,
-    );
-    return () => clearInterval(timer);
+    let stop = false,
+      timer: number;
+    const cycle = async () => {
+      if (!document.hidden) await refresh();
+      if (!stop)
+        timer = window.setTimeout(
+          cycle,
+          Math.min(
+            15000,
+            (messenger === 37 ? 1100 : messenger === 39 ? 1600 : 3000) *
+              2 ** Math.min(4, failures.current),
+          ),
+        );
+    };
+    const online = () => {
+      failures.current = 0;
+      refresh();
+    };
+    cycle();
+    window.addEventListener("online", online);
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+      window.removeEventListener("online", online);
+    };
   }, [team, host, active]);
+  useEffect(() => {
+    const change = () => {
+      const h = localStorage.getItem(addressKey) || "";
+      if (h !== host && !pending.current) {
+        sequence.current++;
+        address(h);
+        edit(h);
+        set(undefined);
+        type("");
+        confirm(null);
+      }
+    };
+    window.addEventListener("dn-server", change);
+    return () => window.removeEventListener("dn-server", change);
+  }, [host]);
   const channelsList = channels(team),
     room = channelsList[channel];
   const messages = data?.messages.filter((m: any) => m.channel === room) || [];
@@ -227,13 +273,31 @@ export function FactionPanel({
         </button>
       </section>
     );
-  if (messenger)
+  if (messenger >= 38)
     return (
       <div className="guild">
-        <h2>DARKCHAT · {login}</h2>
+        {error && (
+          <p role="alert">
+            {error} · <button onClick={() => refresh()}>Повторить</button>
+          </p>
+        )}
+        {data?.home ? (
+          messenger === 38 ? (
+            <Life key={host} {...{ data, refresh, busy }} />
+          ) : (
+            <Wave {...{ data, refresh, busy }} />
+          )
+        ) : (
+          <p>{data ? "Обновите сервер до версии 2.4" : "Подключение…"}</p>
+        )}
+      </div>
+    );
+  if (messenger)
+    return (
+      <div className="guild dm-app">
         {error && <p role="alert">{error}</p>}
         {data?.rooms ? (
-          <DarkChat {...{ data, active, refresh, busy }} />
+          <DarkChat key={host} {...{ data, active, refresh, busy }} />
         ) : (
           <p>{data ? "Обновите сервер" : "Подключение…"}</p>
         )}
@@ -607,7 +671,7 @@ export function FactionPanel({
 
 export function available(data: any) {
   const r = data?.config?.release;
-  return r && r.version.localeCompare("2.3.0", "en", { numeric: true }) > 0
+  return r && r.version.localeCompare("2.5.0", "en", { numeric: true }) >= 0
     ? r
     : null;
 }

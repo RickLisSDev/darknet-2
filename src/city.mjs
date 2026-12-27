@@ -78,7 +78,7 @@ export function cityTurn(
     g.fund -= 40 * (r + 1);
     c.buildings[i][t]++;
   }
-  m.seen = now;
+  if (!m.seen || now - m.seen >= 10000) m.seen = now;
   m.contacts ??= [];
   m.district ??= 0;
   if (m.day !== day) {

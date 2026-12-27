@@ -1,8 +1,8 @@
 <!doctype html><meta charset="utf-8" /><title>DARKNET • Управление</title>
 <style>
   body {
-    margin: 8vh auto;
-    width: min(560px, 90%);
+    margin: 4vh auto;
+    width: min(760px, 90%);
     background: #09111e;
     color: #dae6fa;
     font: 16px/1.6 Segoe UI;
@@ -31,6 +31,19 @@
 </style>
 <h1>DARKNET / Сервер</h1>
 <p id="info"></p>
+<section
+  style="
+    padding: 14px 20px;
+    background: #132235;
+    border-radius: 8px;
+    margin-bottom: 20px;
+  "
+>
+  <strong id="activity"></strong>
+  <p id="wave"></p>
+  <small>Папки music — радиостанции. Список обновляется каждые 30 секунд.</small
+  ><br /><a href="#" id="refresh" style="color: #68f2c8">Обновить показатели</a>
+</section>
 <label>Событие<input id="eventName" maxlength="100" /></label>
 <label
   >Доплата в казну за победу (0–50)<input
@@ -50,7 +63,11 @@
 <button onclick="call({ backup: true })">Создать резервную копию базы</button
 ><output id="result"></output>
 <script>
-  async function call(data) {
+  document.getElementById("refresh").onclick = (e) => {
+    e.preventDefault();
+    call(null, true);
+  };
+  async function call(data, metricsOnly = false) {
     try {
       const r = await fetch("/api", {
         method: data ? "POST" : "GET",
@@ -64,6 +81,14 @@
         v.copies +
         " сохранений · " +
         (v.release?.file || "Нет файла обновления");
+      document.getElementById("activity").textContent =
+        "В сети · " + v.online + "     /     Лотов на бирже · " + v.lots;
+      document.getElementById("wave").textContent =
+        "DARKWAVE · " +
+        (v.stations
+          .map(([name, count]) => name + " (" + count + ")")
+          .join("  /  ") || "Нет треков");
+      if (metricsOnly) return;
       track.replaceChildren(
         ...["", ...v.tracks].map((t) => new Option(t || "Без музыки", t)),
       );

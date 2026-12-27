@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 import assert from "node:assert/strict";
 const dir = mkdtempSync("src-tauri/target/hub-test-");
 mkdirSync(dir + "/music");
-writeFileSync(dir + "/DARKNET-2.4.0.exe", "MZ");
+writeFileSync(dir + "/DARKNET-2.5.0.exe", "MZ");
 process.env.DARKNET_TEST = "1";
 process.env.FACTION_HOST = "127.0.0.1";
 const s = spawn(process.execPath, [resolve("faction-server.mjs")], {
@@ -26,7 +26,7 @@ try {
   const admin = await browser.newPage();
   admin.setDefaultTimeout(4000);
   await admin.goto("http://127.0.0.1:14783");
-  await admin.getByText(/DARKNET-2.4.0/).waitFor();
+  await admin.getByText(/DARKNET-2.5.0/).waitFor();
   await admin.fill("#eventName", "Тест");
   await admin.fill("#extra", "7");
   await admin.locator("button").first().click();
@@ -66,7 +66,7 @@ try {
     await page.getByLabel("IPv4 сервера").fill("127.0.0.1");
     if (!i) {
       await btn("Подключиться").click();
-      await page.getByText("Доступна версия 2.4.0").waitFor();
+      await page.getByText("Доступна версия 2.5.0").waitFor();
       await btn("Сохранить на сервер").click();
       await btn("Показать ключ").click();
       key = await page.locator(".ops input[readonly]").inputValue();
